@@ -1,0 +1,78 @@
+.event {
+  padding: 10px 0;
+  font-size: 14px;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.event:last-child {
+  border: 0;
+}
+.event small {
+  display: block;
+  font-size: 13px;
+}
+.notice {
+  position: fixed;
+  bottom: calc(90px + env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  color: white;
+  background: #047857;
+  border-radius: 16px;
+  z-index: 7;
+  font-size: 0.92rem;
+  padding: 8px 16px;
+  pointer-events: none;
+}
+.credit {
+  color: var(--green);
+}
+@media (max-width: 500px) {
+  .event {
+    gap: 8px;
+  }
+  .event .symbol {
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+  }
+  .event > div:last-child {
+    max-width: 44%;
+  }
+}
+.event .symbol {
+  width: 26px;
+  color: var(--muted);
+  background: none;
+}
+.time {
+  min-height: 26px;
+  font-size: inherit;
+  font-weight: 450;
+  padding: 2px 3px;
+  display: inline;
+  text-align: left;
+}
+.debit {
+  color: var(--danger);
+}
+.event .text-right {
+  max-width: 42%;
+}
+@media (min-width: 920px) {
+  .notice {
+    bottom: 20px;
+  }
+}
+@media (max-width: 450px) {
+  .notice {
+    width: max-content;
+    max-width: 90%;
+  }
+  .event .symbol {
+    width: 22px;
+  }
+  .event small {
+    font-size: 12px;
+  }
+}

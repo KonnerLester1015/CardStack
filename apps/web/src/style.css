@@ -1,0 +1,175 @@
+@import "tailwindcss";
+:root {
+  font:
+    16px/1.5 -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
+  color-scheme: light;
+  --bg: #f8fafc;
+  --ink: #0f172a;
+  --paper: white;
+  --muted: #53647b;
+  --line: #e2e8f0;
+  --primary: #4f46e5;
+  --button: var(--primary);
+  --accent: color-mix(in srgb, var(--button), black 10%);
+  --soft: color-mix(in srgb, var(--primary) 9%, var(--paper));
+  --control: #abb8ca;
+  --scroll: #9baabe;
+  font-variant-numeric: tabular-nums;
+  --green: #047857;
+  --danger: #b4233e;
+}
+:root:is([data-accent="green"], [data-accent="orange"]) {
+  --button: color-mix(in srgb, var(--primary), black 23%);
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0b1220;
+  --ink: #f8fafc;
+  --paper: #151f32;
+  --muted: #abbad2;
+  --line: #304059;
+  --control: #54647c;
+  --scroll: #637590;
+  --accent: color-mix(in srgb, var(--primary), white 57%);
+  --soft: color-mix(in srgb, var(--primary) 20%, var(--paper));
+  --green: #34d399;
+  --danger: #fda4af;
+}
+body {
+  background: var(--bg);
+  color: var(--ink);
+  margin: 0;
+}
+.brand {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-weight: 750;
+  font-size: 23px;
+  letter-spacing: -0.9px;
+}
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+* {
+  scrollbar-color: var(--scroll) transparent;
+  scrollbar-width: thin;
+}
+@supports selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: auto;
+    scrollbar-color: auto;
+  }
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--scroll);
+    border-radius: 10px;
+    border: 3px solid transparent;
+    background-clip: padding-box;
+  }
+}
+button,
+summary,
+a {
+  transition:
+    background-color 0.14s,
+    color 0.14s;
+}
+button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+button:focus-visible,
+a:focus-visible,
+summary:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+@keyframes reveal {
+  from {
+    opacity: 0.5;
+    transform: translateY(4px);
+  }
+}
+dialog[open],
+details[open] > .cardline,
+.account-menu {
+  animation: reveal 0.15s ease-out;
+}
+
+.presets,
+.confirm-actions,
+.presets > div {
+  display: flex;
+  gap: 6px;
+  align-items: end;
+}
+/* Keep quick amounts level with the input even when an error appears beneath it. */
+.presets {
+  align-items: start;
+}
+.presets > div {
+  margin-top: calc(1.35rem + 6px);
+}
+.presets button {
+  min-height: 46px;
+}
+.presets label {
+  flex: 1;
+  min-width: 0;
+}
+.presets button {
+  min-width: 44px;
+  padding-inline: 6px;
+}
+.confirm-actions {
+  flex-direction: row-reverse;
+  align-items: stretch;
+}
+.confirm-actions button {
+  flex: 1;
+  min-height: 44px;
+}
+svg.donut {
+  display: block;
+  width: 160px;
+  height: 160px;
+  margin: 12px auto;
+  transform: rotate(-90deg);
+}
+@media (max-width: 460px) {
+  .presets,
+  .confirm-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .presets button {
+    flex: 1;
+  }
+  .presets > div {
+    margin-top: 0;
+  }
+}
+
+.field-error {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.875rem;
+}

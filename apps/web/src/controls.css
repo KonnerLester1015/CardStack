@@ -1,0 +1,297 @@
+/* Select controls use a native modal top layer so an enclosing form cannot clip the list. */
+.choice,
+.secondary,
+.outline {
+  background: var(--paper);
+  border: 1px solid var(--control);
+  color: var(--ink);
+}
+.choice {
+  min-height: 46px;
+  justify-content: flex-start;
+  text-align: left;
+  font-size: 16px;
+  font-weight: 450;
+  padding: 9px 12px;
+}
+.choice > span:not(.mark),
+.option > span:not(.mark) {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.choice > svg {
+  color: var(--muted);
+  width: 17px;
+}
+.picker[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: min(600px, 82dvh);
+  width: min(420px, calc(100% - 32px));
+  padding: 16px;
+}
+.picker .search input {
+  padding-left: 42px;
+}
+.picker small,
+.choice small {
+  display: block;
+  font-size: 13px;
+}
+.options {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  min-height: 0;
+}
+.option {
+  cursor: pointer;
+  padding: 9px 12px;
+  min-height: 46px;
+  border-radius: 9px;
+}
+.option:hover,
+.option[data-focused="true"] {
+  background: var(--soft);
+}
+.option[data-focused="true"] {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.option[aria-selected="true"] {
+  color: var(--accent);
+  font-weight: 650;
+}
+.picker .link {
+  flex: none;
+}
+.picker .mark,
+.choice .mark {
+  height: 35px;
+  width: 35px;
+  font-size: 14px;
+}
+.settings {
+  display: flex;
+  flex-direction: column;
+  max-width: 700px;
+  gap: 16px;
+}
+.settings .panel {
+  padding: 20px 22px;
+  gap: 14px;
+}
+.setting {
+  justify-content: flex-start;
+  gap: 12px;
+  border-radius: 8px;
+  padding: 10px 4px;
+  text-align: left;
+  flex-wrap: wrap;
+}
+.setting > svg:last-child {
+  margin-left: auto;
+  color: var(--muted);
+  width: 16px;
+}
+.restricted {
+  gap: 5px;
+  font-size: 12px;
+}
+.restricted svg {
+  width: 14px;
+}
+.settings .row.between {
+  flex-wrap: wrap;
+}
+.avatar {
+  background: var(--soft);
+  color: var(--accent);
+  flex: none;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-size: 15px;
+  font-weight: 700;
+}
+.account {
+  display: none;
+}
+.appearance button {
+  flex: 1;
+  gap: 6px;
+  min-height: 44px;
+}
+.properties {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 0 12px;
+}
+.properties label {
+  min-height: 44px;
+}
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+.swatches button {
+  padding: 0;
+  width: 44px;
+  border-radius: 50%;
+}
+.swatches span {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  color: white;
+  border-radius: 50%;
+}
+.swatches button[aria-pressed="true"] span {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.swatches svg {
+  stroke-width: 3;
+}
+.preview {
+  font-weight: 600;
+  font-size: 13px;
+  color: white;
+  background: var(--button);
+  padding: 6px 14px;
+  border-radius: 8px;
+  text-transform: capitalize;
+}
+.toggle {
+  padding: 0;
+  flex: none;
+  width: 50px;
+}
+.toggle span {
+  display: block;
+  width: 46px;
+  padding: 3px;
+  background: var(--muted);
+  border-radius: 20px;
+}
+.toggle span:before {
+  content: "";
+  display: block;
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  background: white;
+  transition: transform 0.16s ease;
+}
+.toggle[aria-checked="true"] span {
+  background: var(--button);
+}
+.toggle[aria-checked="true"] span:before {
+  transform: translateX(19px);
+}
+.privacy {
+  background: var(--soft);
+  border-inline-start: 3px solid var(--accent);
+  padding: 14px;
+  font-size: 14px;
+  line-height: 1.55;
+  border-radius: 8px;
+}
+.privacy strong {
+  margin-bottom: 6px;
+}
+.update {
+  font-size: 14px;
+  text-align: center;
+  background: var(--paper);
+  padding: calc(env(safe-area-inset-top) + 6px) 16px 6px;
+}
+.skeleton {
+  height: 172px;
+  background: var(--line);
+  border-radius: 16px;
+  animation: pulse 1.5s alternate infinite;
+}
+@keyframes pulse {
+  to {
+    opacity: 0.48;
+  }
+}
+@media (min-width: 920px) {
+  aside {
+    padding: 30px 16px 18px;
+    overflow-y: auto;
+  }
+  nav {
+    gap: 6px;
+    overflow-y: auto;
+    min-height: 56px;
+  }
+  nav button {
+    flex: none;
+  }
+  .account {
+    display: block;
+    margin-top: auto;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+  }
+  .profile {
+    padding: 8px;
+    gap: 10px;
+  }
+  .profile small {
+    font-weight: 450;
+    font-size: 13px;
+  }
+  .profile > svg {
+    width: 17px;
+    color: var(--muted);
+  }
+  .account-menu.panel {
+    padding: 6px;
+    margin-bottom: 10px;
+  }
+  .account-menu button {
+    width: 100%;
+    justify-content: start;
+  }
+  .update {
+    margin-left: 240px;
+  }
+}
+@media (max-width: 540px) {
+  .settings .panel {
+    padding: 16px;
+  }
+  .swatches {
+    display: grid;
+    grid-template-columns: repeat(4, 44px);
+    gap: 4px 12px;
+  }
+  .appearance button {
+    padding: 4px 5px;
+    gap: 4px;
+  }
+  .appearance svg {
+    width: 16px;
+  }
+  .picker[open] {
+    width: 100%;
+    margin: auto auto 0;
+    padding-bottom: max(16px, env(safe-area-inset-bottom));
+    max-height: 86dvh;
+  }
+}
+@media (max-width: 359px) {
+  .setting .restricted svg,
+  .setting .restricted + svg,
+  .appearance svg {
+    display: none;
+  }
+}
