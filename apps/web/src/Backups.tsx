@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { api, Form, Field, Restricted, data } from "./ui"
+import { api, Form, Field, Restricted, data, plain } from "./ui"
 import { money } from "../../../packages/shared/money"
 import { clearCache } from "./offline"
 type Preview = {
@@ -87,6 +87,8 @@ export function Backups() {
               </p>
               <Field
                 name="confirm"
+                {...plain}
+                autoCapitalize="characters"
                 required
                 label="Type RESTORE to accept mapping and replace"
                 pattern="RESTORE"

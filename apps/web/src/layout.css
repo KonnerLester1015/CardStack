@@ -10,18 +10,56 @@
   padding-top: 14px;
 }
 aside {
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  width: 100%;
   padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
   background: var(--paper);
-  z-index: 5;
   border-top: 1px solid var(--line);
 }
 aside .brand,
 .profile {
   display: none;
+}
+/* Below the sidebar width only the content scrolls. iOS home-screen apps shift fixed
+   elements while the document itself scrolls, which lifts the navigation bar. */
+@media (max-width: 919px) {
+  #root:has(aside) {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  /* Typing in a page search: every result stays reachable above the keyboard. */
+  :root[data-keyboard] body:not(:has(dialog[open])) #root:has(aside) {
+    inset: var(--above) 0 var(--covered);
+  }
+  :root[data-keyboard] body:not(:has(dialog[open])) aside {
+    display: none;
+  }
+  .layout:has(> aside) {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column-reverse;
+    padding: env(safe-area-inset-top) 0 0;
+  }
+  /* The update banner already clears the status bar. */
+  .update + .layout:has(> aside) {
+    padding-top: 0;
+  }
+  aside + .shell {
+    flex: 1;
+    width: 100%;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0 max(env(safe-area-inset-right), var(--pad)) 20px
+      max(env(safe-area-inset-left), var(--pad));
+  }
+  aside + .shell > * {
+    flex-shrink: 0;
+  }
+  aside + .shell > :first-child {
+    margin-top: 14px;
+  }
 }
 nav {
   display: flex;
@@ -77,11 +115,23 @@ header .actions {
   border-radius: 18px;
 }
 
-.divider {
-  height: 16px;
-  width: 1px;
-  background: #ffffff57;
-  margin: 0 4px;
+/* Each metric carries its divider on the left; the one starting a line is clipped away. */
+.metrics {
+  overflow: hidden;
+}
+.metrics > .row {
+  --gap: 10px;
+  flex-wrap: wrap;
+  gap: 6px 0;
+  margin-left: calc(-1px - var(--gap));
+}
+.metrics .row > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding-inline: var(--gap);
+  border-left: 1px solid #ffffff57;
+  white-space: nowrap;
 }
 .amount {
   font-weight: 670;
@@ -275,6 +325,11 @@ label.upload input[type="file"] {
   min-height: 46px;
   min-width: 46px;
 }
+@media (max-width: 919px) {
+  .retailer-toolbar {
+    top: 0;
+  }
+}
 /* As many columns as the screen holds: three on a phone, more as it widens. */
 .retailer-grid {
   display: grid;
@@ -438,14 +493,20 @@ button.retailer-tile:hover {
   .art {
     opacity: 0.8;
     right: 5%;
-    top: 20%;
+    top: 6%;
   }
   .panel {
     padding: 15px;
   }
   .hero .row {
-    gap: 6px;
     font-size: 13px;
+  }
+  .metrics > .row {
+    --gap: 7px;
+  }
+  .metrics svg {
+    width: 16px;
+    height: 16px;
   }
   .groups summary,
   .cardrow {
@@ -493,8 +554,10 @@ button.retailer-tile:hover {
     padding: 0 44px 80px 284px;
   }
   aside {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 5;
     width: 240px;
-    top: 0;
     display: flex;
     flex-direction: column;
     padding: 38px 20px;

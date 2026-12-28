@@ -35,6 +35,7 @@ export function Home({ session, done, logout }: Props) {
   const [snapshot, change] = useState<Snapshot>()
   const [retailer, openRetailer] = useState("")
   const [account, toggleAccount] = useState(false)
+  const main = useRef<HTMLElement>(null)
   const mounted = useRef(true)
   useEffect(() => {
     mounted.current = true
@@ -132,6 +133,8 @@ export function Home({ session, done, logout }: Props) {
     toggleAccount(false)
     go(p)
     filter(id)
+    // Phones scroll the content area; wide screens scroll the document.
+    main.current?.scrollTo(0, 0)
     window.scrollTo(0, 0)
   }
   const add = () => {
@@ -195,7 +198,7 @@ export function Home({ session, done, logout }: Props) {
           </button>
         </div>
       </aside>
-      <main className="stack shell">
+      <main className="stack shell" ref={main}>
         <div className="mobile row between">
           <Brand home={() => navigate("Home")} />
           <button

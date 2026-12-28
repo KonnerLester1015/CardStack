@@ -7,7 +7,7 @@ import {
   type Household,
 } from "../../../packages/shared/schema"
 import { decimal, money, parseMoney } from "../../../packages/shared/money"
-import { api, data, day, expiry, Form, Field, Modal, uuid } from "./ui"
+import { api, data, day, expiry, Form, Field, Modal, plain, uuid } from "./ui"
 
 import { Feed } from "./Activity"
 import { owner } from "./Collection"
@@ -136,7 +136,14 @@ export function Detail({
               Card details and descriptions will be removed. Redacted financial events and actor
               names remain.
             </p>
-            <Field label="Type DELETE to confirm" name="confirm" required pattern="DELETE" />
+            <Field
+              {...plain}
+              autoCapitalize="characters"
+              label="Type DELETE to confirm"
+              name="confirm"
+              required
+              pattern="DELETE"
+            />
           </>
         )}
       </Form>

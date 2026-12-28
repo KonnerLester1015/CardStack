@@ -92,6 +92,9 @@ export function SettingsPanel({
             <Field
               label="Display name"
               name="displayName"
+              autoCorrect="off"
+              autoCapitalize="words"
+              spellCheck={false}
               defaultValue={user.displayName ?? ""}
               placeholder={user.name}
               maxLength={64}
