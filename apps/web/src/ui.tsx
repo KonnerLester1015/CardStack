@@ -1,7 +1,5 @@
-import { Choice } from "./Choice"
 import { useEffect, useId, useRef, useState, type ReactNode, type ComponentProps } from "react"
 import { LockKeyhole, X } from "lucide-react"
-import { currencies } from "../../../packages/shared/money"
 export class Failure extends Error {
   constructor(
     message: string,
@@ -124,69 +122,61 @@ export function Form({
     </form>
   )
 }
+// Marks a mandatory field. Screen readers already hear it from the required attribute.
+export const Required = () => (
+  <span className="required" aria-hidden>
+    *
+  </span>
+)
 export function Field({
   label,
   invalid,
   onChange,
   onInvalid,
+  prefix,
   ...rest
 }: ComponentProps<"input"> & { label: string; invalid?: string }) {
   const id = useId()
   const [error, setError] = useState("")
-  // Lets CSS mute an empty date field, which browsers render like a filled one.
-  const [empty, setEmpty] = useState(!(rest.value ?? rest.defaultValue))
   return (
     <label>
-      <span id={id + "-label"}>{label}</span>
-      <input
-        aria-labelledby={rest["aria-label"] ? undefined : id + "-label"}
-        {...rest}
-        aria-invalid={error ? true : rest["aria-invalid"]}
-        aria-describedby={
-          [rest["aria-describedby"], error && id].filter(Boolean).join(" ") || undefined
-        }
-        onInvalid={(event) => {
-          const input = event.currentTarget
-          setError(
-            invalid && (input.validity.patternMismatch || input.validity.typeMismatch)
-              ? invalid
-              : input.validity.patternMismatch
-                ? input.pattern === "[0-9]{4}"
-                  ? "Enter exactly four digits."
-                  : "Enter " + input.pattern + " to confirm."
-                : input.validationMessage,
-          )
-          onInvalid?.(event)
-        }}
-        data-empty={rest.type === "date" && empty ? "" : undefined}
-        onClick={(event) => {
-          // Open the calendar from anywhere in a date field, not just the icon.
-          if (rest.type === "date") event.currentTarget.showPicker?.()
-          rest.onClick?.(event)
-        }}
-        onChange={(event) => {
-          setError("")
-          setEmpty(!event.currentTarget.value)
-          onChange?.(event)
-        }}
-      />
+      <span>
+        <span id={id + "-label"}>{label}</span>
+        {rest.required && <Required />}
+      </span>
+      <span className={prefix ? "prefixed" : "contents"}>
+        {prefix && <span aria-hidden>{prefix}</span>}
+        <input
+          aria-labelledby={rest["aria-label"] ? undefined : id + "-label"}
+          {...rest}
+          aria-invalid={error ? true : rest["aria-invalid"]}
+          aria-describedby={
+            [rest["aria-describedby"], error && id].filter(Boolean).join(" ") || undefined
+          }
+          onInvalid={(event) => {
+            const input = event.currentTarget
+            setError(
+              invalid && (input.validity.patternMismatch || input.validity.typeMismatch)
+                ? invalid
+                : input.validity.patternMismatch
+                  ? input.pattern === "[0-9]{4}"
+                    ? "Enter exactly four digits."
+                    : "Enter " + input.pattern + " to confirm."
+                  : input.validationMessage,
+            )
+            onInvalid?.(event)
+          }}
+          onChange={(event) => {
+            setError("")
+            onChange?.(event)
+          }}
+        />
+      </span>
       {error && (
         <span className="field-error error" id={id} role="alert">
           {error}
         </span>
       )}
-    </label>
-  )
-}
-export function Currency({ value = "USD" }: { value?: string }) {
-  return (
-    <label>
-      Household currency
-      <Choice label="Household currency" name="currency" defaultValue={value}>
-        {currencies.map((code) => (
-          <option key={code}>{code}</option>
-        ))}
-      </Choice>
     </label>
   )
 }
@@ -232,9 +222,10 @@ export function Restricted() {
     </small>
   )
 }
-export function Brand() {
+export function Brand({ home }: { home?: () => void }) {
+  const Tag = home ? "button" : "div"
   return (
-    <div className="brand">
+    <Tag className="brand" onClick={home} aria-label={home ? "CardStack home" : undefined}>
       <svg
         aria-hidden
         width="38"
@@ -264,6 +255,6 @@ export function Brand() {
         />
       </svg>
       CardStack
-    </div>
+    </Tag>
   )
 }

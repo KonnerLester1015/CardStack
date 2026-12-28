@@ -243,3 +243,17 @@ export const retailers: [string, string, string, string, string, string?][] = [
   ["victoria-s-secret", "Victoria's Secret", "#92335c", "shirt", "victoriassecret.com"],
   ["hollister", "Hollister", "#162a42", "shirt", "hollisterco.com"],
 ]
+// Common nicknames by permanent slug, matched by retailer search.
+export const aliases: Record<string, string[]> = {
+  "buffalo-wild-wings": ["BW3", "BWW", "B-Dubs"],
+  "mcdonald-s": ["Mickey D's"],
+  "chick-fil-a": ["CFA"],
+  "dunkin-": ["Dunkin Donuts"],
+  "dairy-queen": ["DQ"],
+  kfc: ["Kentucky Fried Chicken"],
+  walmart: ["Wally World"],
+  jcpenney: ["Penney's"],
+  "bath-body-works": ["BBW"],
+  "american-express": ["Amex"],
+  "dave-buster-s": ["D&B"],
+}

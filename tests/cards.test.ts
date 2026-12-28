@@ -30,7 +30,6 @@ test("real directory, duplicates, filtered totals and strict fields", async (t) 
     acquired: null,
     expires: null,
     ownerId: null,
-    original: null,
     type: "digital",
     requestId: randomUUID(),
   }
@@ -58,5 +57,4 @@ test("real directory, duplicates, filtered totals and strict fields", async (t) 
   assert.equal(result.body[0].balance, 100)
   assert.equal(result.body[0].cards[0].lastFour, "0012")
   assert.equal((await admin.get("/api/v1/dashboard")).body.balance, 200)
-  await admin.patch("/api/v1/settings").send({ currency: "EUR" }).expect(409)
 })

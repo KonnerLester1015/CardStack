@@ -75,7 +75,6 @@ test("portable backups, asset sanitization, corruption checks, owner mapping and
       location: "",
       type: "unspecified",
       ownerId: user.id,
-      original: null,
       acquired: null,
       expires: null,
     })

@@ -1,10 +1,15 @@
-import type { Session, Household, Card } from "../../../packages/shared/schema"
+import type { Session, Household, Card, CardProperty } from "../../../packages/shared/schema"
+import { storesOf } from "../../../packages/shared/collection"
 export const ttl = 86400000
 type Entry = {
   name: string
+  aliases?: string[]
+  // The stores a multi-store card works at. Older snapshots have none.
+  stores?: { name: string; aliases?: string[] }[]
   category: string
   owner: string | null
   balance: number
+  balanceUnknown?: boolean
   lastFour: string | null
   type: Card["type"]
 }
@@ -15,6 +20,8 @@ export type Snapshot = {
   at: number
   currency: string
   entries: Entry[]
+  // Older snapshots have none.
+  hidden?: CardProperty[]
 }
 // One record for the entire origin. Reads and opt-in changes serialize in IndexedDB.
 export function cache(
@@ -61,9 +68,12 @@ export function cache(
             const r = h.retailers.find((a) => a.id === c.retailerId)!
             return {
               name: r.name,
+              aliases: r.aliases,
+              stores: storesOf(h.retailers, r).map((a) => ({ name: a.name, aliases: a.aliases })),
               category: h.categories.find((a) => a.id === r.categoryId)!.name,
               owner: h.people.find((p) => p.id === c.ownerId)?.name ?? null,
               balance: c.balance,
+              balanceUnknown: c.balanceUnknown,
               lastFour: c.lastFour,
               type: c.type,
             }
@@ -75,6 +85,7 @@ export function cache(
             at: Date.now(),
             currency: session.currency,
             entries,
+            hidden: h.hidden,
           }
           store.put(snap, "snapshot")
         }
@@ -83,8 +94,8 @@ export function cache(
   })
 }
 export const clearCache = () => cache(undefined, undefined, "clear")
-export function expand({ entries }: Snapshot): Household {
-  const h: Household = { categories: [], people: [], cards: [], retailers: [] }
+export function expand({ entries, hidden = [] }: Snapshot): Household {
+  const h: Household = { categories: [], people: [], cards: [], retailers: [], hidden }
   for (const [i, e] of entries.entries()) {
     const categoryId = "c" + e.category,
       retailerId = "r" + e.name,
@@ -97,6 +108,8 @@ export function expand({ entries }: Snapshot): Household {
       h.retailers.push({
         id: retailerId,
         name: e.name,
+        aliases: e.aliases,
+        accepts: (e.stores ?? []).map((a) => "r" + a.name),
         categoryId,
         assetId: null,
         siteUrl: null,
@@ -112,6 +125,7 @@ export function expand({ entries }: Snapshot): Household {
       type: e.type,
       lastFour: e.lastFour,
       balance: e.balance,
+      balanceUnknown: !!e.balanceUnknown,
       version: 0,
       creatorId: null,
       notes: "",
@@ -120,8 +134,22 @@ export function expand({ entries }: Snapshot): Household {
       updatedAt: "",
       expires: null,
       acquired: null,
-      original: null,
     })
   }
+  // Added after every main retailer, so a shop that is both keeps its real category.
+  for (const a of entries.flatMap((e) => e.stores ?? []))
+    if (!h.retailers.some((r) => r.id === "r" + a.name))
+      h.retailers.push({
+        id: "r" + a.name,
+        name: a.name,
+        aliases: a.aliases,
+        categoryId: "",
+        assetId: null,
+        siteUrl: null,
+        balanceUrl: null,
+        color: "#4f46e5",
+        slug: "",
+        disabledAt: null,
+      })
   return h
 }

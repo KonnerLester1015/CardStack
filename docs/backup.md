@@ -26,7 +26,7 @@ Check that you can sign in and that balances look right. A restored copy can bri
 
 **Settings → Data management → Download JSON backup** saves cards, notes, history, retailers and uploaded logos. It leaves out passwords and sessions, and is limited to 16 MiB.
 
-To restore it, set up CardStack with the same currency and create the accounts you need. Choose **Replace collection from backup**, review the owner mapping, and type RESTORE. This replaces the entire collection and signs out other sessions. Owners without a matching account become shared.
+To restore it, set up CardStack and create the accounts you need. Choose **Replace collection from backup**, review the owner mapping, and type RESTORE. This replaces the entire collection and signs out other sessions. Owners without a matching account become shared.
 
 Before replacing anything, CardStack saves a copy of the database as `/app/data/before-restore-TIMESTAMP.sqlite`. These files include account data and are not deleted automatically.
 

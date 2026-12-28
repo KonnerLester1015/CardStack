@@ -9,9 +9,18 @@ import {
   type ReactNode,
 } from "react"
 import { createPortal } from "react-dom"
+import { rankScore } from "../../../packages/shared/search"
 import { Check, ChevronDown, Plus, Search, X } from "lucide-react"
 
-export type Option = { value: string; text: string; detail?: string; icon?: ReactNode }
+export type Option = {
+  value: string
+  text: string
+  detail?: string
+  icon?: ReactNode
+  aliases?: string[]
+  // Matches found only here rank after direct ones.
+  through?: string[]
+}
 type Props = {
   label: string
   name?: string
@@ -24,6 +33,11 @@ type Props = {
   create?: () => void
   search?: boolean
   hint?: string
+  // A compact filter button: shows the label until something other than "" is chosen.
+  pill?: boolean
+  icon?: ReactNode
+  // Picks several: the list stays open and onChange reports each one tapped.
+  values?: string[]
 }
 function optionsOf(children: ReactNode): Option[] {
   return Children.toArray(children).flatMap((child) => {
@@ -32,38 +46,6 @@ function optionsOf(children: ReactNode): Option[] {
     const text = Children.toArray(child.props.children).join("")
     return [{ value: child.props.value ?? text, text }]
   })
-}
-const fold = (name: string) =>
-  name
-    .normalize("NFKD")
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}]/gu, "")
-// Rank exact and partial matches first, then tolerate small typing errors in a prefix.
-function matchScore(name: string, term: string) {
-  if (name === term) return 0
-  const index = name.indexOf(term)
-  if (index >= 0) return 1 + index
-  if (term.length < 3 || term.length > name.length + 2) return Infinity
-  const limit = term.length >= 6 ? 2 : 1
-  const prefix = name.slice(0, term.length + limit)
-  let previous = Array.from({ length: prefix.length + 1 }, (_, i) => i)
-  let older = previous
-  for (let i = 1; i <= term.length; i++) {
-    const row = [i]
-    for (let j = 1; j <= prefix.length; j++) {
-      row[j] = Math.min(
-        previous[j] + 1,
-        row[j - 1] + 1,
-        previous[j - 1] + Number(term[i - 1] !== prefix[j - 1]),
-      )
-      if (i > 1 && j > 1 && term[i - 1] === prefix[j - 2] && term[i - 2] === prefix[j - 1])
-        row[j] = Math.min(row[j], older[j - 2] + 1)
-    }
-    older = previous
-    previous = row
-  }
-  const distance = Math.min(...previous)
-  return distance <= limit ? 100 + distance : Infinity
 }
 export function Choice({
   label,
@@ -77,19 +59,27 @@ export function Choice({
   create,
   search = options.length > 10,
   hint,
+  pill,
+  icon,
+  values,
 }: Props) {
   const [local, set] = useState(defaultValue ?? (placeholder ? "" : (options[0]?.value ?? "")))
-  const selected = options.find((o) => o.value === (value ?? local))
+  const selected = values ? undefined : options.find((o) => o.value === (value ?? local))
+  const chosen = (o: Option) => (values ? values.includes(o.value) : o === selected)
+  // The first option is the resting state of a filter, so it is not highlighted.
+  const on = !!selected?.value && selected !== options[0]
   const [open, show] = useState(false),
     [q, filter] = useState(""),
     [index, focus] = useState(0)
   const trigger = useRef<HTMLButtonElement>(null),
     dialog = useRef<HTMLDialogElement>(null)
   const id = useId()
-  const term = fold(q.trim())
-  const rows = term
+  const rows = q.trim()
     ? options
-        .map((option) => ({ option, score: matchScore(fold(option.text), term) }))
+        .map((option) => ({
+          option,
+          score: rankScore([option.text, ...(option.aliases ?? [])], option.through ?? [], q),
+        }))
         .filter((item) => Number.isFinite(item.score))
         .sort((a, b) => a.score - b.score || a.option.text.length - b.option.text.length)
         .map((item) => item.option)
@@ -103,7 +93,9 @@ export function Choice({
   function choose(o: Option) {
     set(o.value)
     onChange?.({ target: { value: o.value } })
-    close()
+    if (!values) return close()
+    // The next keystroke starts a new search.
+    dialog.current?.querySelector("input")?.select()
   }
   function start() {
     filter("")
@@ -127,7 +119,7 @@ export function Choice({
       <button
         type="button"
         ref={trigger}
-        className="choice"
+        className={"choice" + (pill ? " pill" : "") + (pill && on ? " on" : "")}
         role="combobox"
         aria-label={label}
         aria-expanded={open}
@@ -141,11 +133,15 @@ export function Choice({
           }
         }}
       >
-        {selected?.icon}
-        <span className={selected ? undefined : "muted"}>
-          {selected?.text ?? placeholder}
-          {selected?.detail && <small>{selected.detail}</small>}
-        </span>
+        {icon ?? selected?.icon}
+        {pill ? (
+          <span>{selected?.value ? selected.text : label}</span>
+        ) : (
+          <span className={selected ? undefined : "muted"}>
+            {selected?.text ?? placeholder}
+            {selected?.detail && <small>{selected.detail}</small>}
+          </span>
+        )}
         <ChevronDown />
       </button>
       {open &&
@@ -192,7 +188,9 @@ export function Choice({
                 focus(Math.max(0, Math.min(rows.length - 1, next[e.key])))
               }
               if (!search && e.key.length === 1) {
-                const i = rows.findIndex((o) => fold(o.text).startsWith(fold(e.key)))
+                const i = rows.findIndex((o) =>
+                  o.text.toLowerCase().startsWith(e.key.toLowerCase()),
+                )
                 if (i >= 0) focus(i)
               }
             }}
@@ -229,6 +227,7 @@ export function Choice({
               id={listId}
               role="listbox"
               aria-label={label}
+              aria-multiselectable={values ? true : undefined}
               tabIndex={search ? undefined : 0}
               aria-activedescendant={search ? undefined : active}
             >
@@ -239,7 +238,7 @@ export function Choice({
                   aria-label={o.text}
                   id={id + "-" + i}
                   key={o.value}
-                  aria-selected={o === selected}
+                  aria-selected={chosen(o)}
                   data-focused={i === index}
                   onClick={() => choose(o)}
                 >
@@ -248,13 +247,13 @@ export function Choice({
                     {o.text}
                     {o.detail && <small>{o.detail}</small>}
                   </span>
-                  {o === selected && <Check />}
+                  {chosen(o) && <Check />}
                 </div>
               ))}
             </div>
             {!rows.length && (
               <p role="status">
-                {label === "Retailer"
+                {label === "Retailer" || create
                   ? "No matching retailers."
                   : "No matches. Try a different search."}
               </p>
@@ -270,6 +269,11 @@ export function Choice({
               >
                 <Plus />
                 Create custom retailer
+              </button>
+            )}
+            {values && (
+              <button className="primary" type="button" onClick={close}>
+                Done
               </button>
             )}
           </dialog>,

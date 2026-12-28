@@ -1,5 +1,5 @@
 import { Choice } from "./Choice"
-import { useState } from "react"
+import { useRef, useState } from "react"
 import {
   Shirt,
   ShoppingBag,
@@ -12,12 +12,24 @@ import {
   House,
   Gamepad2,
   Tag,
+  Tags,
+  Layers,
   Plus,
   Search,
   ChevronRight,
+  X,
+  Upload,
 } from "lucide-react"
-import type { Category, Household, Retailer } from "../../../packages/shared/schema"
-import { Field, Modal, Form, api, data } from "./ui"
+import {
+  reservedCategory,
+  storesSeed,
+  type Category,
+  type Household,
+  type Retailer,
+} from "../../../packages/shared/schema"
+import { findRetailers } from "../../../packages/shared/collection"
+import { Field, Modal, Form, api, data, message } from "./ui"
+import { RetailerPicker } from "./RetailerPicker"
 export const icons = {
   shirt: Shirt,
   bag: ShoppingBag,
@@ -30,9 +42,11 @@ export const icons = {
   house: House,
   game: Gamepad2,
   tag: Tag,
+  stores: Layers,
 }
 // Uploaded logo first, then the icon the server fetched from the retailer's website, then initials.
-const source = (r: Retailer) => {
+type Logo = Pick<Retailer, "name" | "color" | "assetId" | "siteUrl">
+const source = (r: Logo) => {
   if (r.assetId) return "/api/v1/retailers/assets/" + r.assetId
   try {
     return r.siteUrl
@@ -43,13 +57,43 @@ const source = (r: Retailer) => {
   }
 }
 // Logos already shown this session appear at once instead of fading in again.
-const shown = new Set<string>()
-export function Mark({ r }: { r: Retailer }) {
+const shown = new Set<string>(),
+  full = new Set<string>()
+// True when a square picture is solid at its edges and just inside its rounded corners.
+function fills(img: HTMLImageElement) {
+  const size = img.naturalWidth
+  const g = document.createElement("canvas").getContext("2d")
+  if (!g || img.naturalHeight !== size) return false
+  const near = Math.floor(size * 0.02),
+    in9 = Math.floor(size * 0.09),
+    mid = size >> 1,
+    far = (v: number) => size - 1 - v
+  const points = [
+    [mid, near],
+    [mid, far(near)],
+    [near, mid],
+    [far(near), mid],
+    [in9, in9],
+    [far(in9), in9],
+    [in9, far(in9)],
+    [far(in9), far(in9)],
+  ]
+  return points.every(([x, y]) => {
+    g.clearRect(0, 0, 1, 1)
+    g.drawImage(img, x, y, 1, 1, 0, 0, 1, 1)
+    return g.getImageData(0, 0, 1, 1).data[3] === 255
+  })
+}
+export function Mark({ r }: { r: Logo }) {
   const src = source(r)
   const [state, setState] = useState({ src: "", loaded: false, failed: false })
   const current = state.src === src ? state : { src, loaded: shown.has(src), failed: false }
   return (
-    <span className="mark" style={{ "--brand": r.color } as React.CSSProperties} aria-hidden>
+    <span
+      className={"mark" + (current.loaded && full.has(src) ? " full" : "")}
+      style={{ "--brand": r.color } as React.CSSProperties}
+      aria-hidden
+    >
       {r.name
         .split(/\s+/)
         .filter((w) => /^[\p{L}\p{N}]/u.test(w))
@@ -63,7 +107,8 @@ export function Mark({ r }: { r: Retailer }) {
           alt=""
           loading="lazy"
           className={current.loaded ? "loaded" : ""}
-          onLoad={() => {
+          onLoad={(e) => {
+            if (fills(e.currentTarget)) full.add(src)
             shown.add(src)
             setState({ src, loaded: true, failed: false })
           }}
@@ -115,17 +160,34 @@ export function RetailForm({
   close,
   r,
   onCreated,
-  admin,
-}: { r?: Retailer; onCreated?: (id: string) => void; admin: boolean } & Props) {
+  store = false,
+}: {
+  r?: Retailer
+  onCreated?: (id: string) => void
+  // Adding a store from a multi-store card's list, which cannot be multi-store itself.
+  store?: boolean
+} & Props) {
+  const [accepts, accept] = useState(r?.accepts ?? []),
+    [adding, add] = useState(false),
+    [name, rename] = useState(r?.name ?? ""),
+    [color, paint] = useState(r?.color ?? "#4f46e5"),
+    [preview, show] = useState(""),
+    [cleared, clear] = useState(false),
+    [problem, fail] = useState("")
+  const picker = useRef<HTMLInputElement>(null)
+  const listed = !!r && h.retailers.some((other) => other.accepts?.includes(r.id))
+  const toggle = (id: string) =>
+    accept((list) => (list.includes(id) ? list.filter((other) => other !== id) : [...list, id]))
+  const assetId = cleared ? null : (r?.assetId ?? null)
   return (
     <Modal title={r ? "Edit retailer" : "New retailer"} close={close}>
       <Form
         submit="Save retailer"
         onSave={async (f) => {
           const file = f.get("logo") as File | null
-          let assetId = f.has("clear") ? null : (r?.assetId ?? null)
+          let uploaded = assetId
           if (file?.size)
-            assetId = (
+            uploaded = (
               await api<{ id: string }>("/retailers/assets", "POST", { image: await base64(file) })
             ).id
           const result = await api<{ id: string }>(
@@ -133,12 +195,17 @@ export function RetailForm({
             r ? "PATCH" : "POST",
             {
               name: data(f, "name"),
+              aliases: data(f, "aliases")
+                .split(",")
+                .map((a) => a.trim())
+                .filter(Boolean),
               categoryId: data(f, "categoryId"),
-              color: data(f, "color"),
+              color,
               siteUrl: data(f, "siteUrl") || null,
-              balanceUrl: data(f, "balanceUrl") || null,
-              assetId,
-              ...(r ? { retired: f.has("retired") } : {}),
+              assetId: uploaded,
+              accepts,
+              // An edit leaves out the balance-check link, so a saved one is kept.
+              ...(r ? { retired: f.has("retired") } : { balanceUrl: null }),
             },
           )
           await refresh()
@@ -146,9 +213,115 @@ export function RetailForm({
           close()
         }}
       >
-        <Field label="Retailer name" required name="name" defaultValue={r?.name} maxLength={64} />
-        <Categories h={h} value={r?.categoryId} />
-        <Field label="Brand color" name="color" type="color" defaultValue={r?.color ?? "#4f46e5"} />
+        <div className="logo-row row flex-wrap">
+          {preview ? (
+            <span className="mark" aria-hidden>
+              <img src={preview} alt="" className="loaded" />
+            </span>
+          ) : (
+            <Mark r={{ name, color, assetId, siteUrl: r?.siteUrl ?? null }} />
+          )}
+          <label className="secondary upload">
+            <Upload />
+            {preview || assetId ? "Change logo" : "Upload logo"}
+            <input
+              ref={picker}
+              type="file"
+              name="logo"
+              accept="image/png,image/jpeg,image/webp,image/svg+xml,.svg"
+              onChange={async (e) => {
+                const input = e.currentTarget,
+                  file = input.files?.[0]
+                fail("")
+                try {
+                  show(file ? "data:" + file.type + ";base64," + (await base64(file)) : "")
+                } catch (error) {
+                  input.value = ""
+                  show("")
+                  fail(message(error))
+                }
+              }}
+            />
+          </label>
+          {(preview || assetId) && (
+            <button
+              type="button"
+              className="link"
+              onClick={() => {
+                // Drops a newly chosen file first, then the saved logo.
+                if (!preview) return clear(true)
+                picker.current!.value = ""
+                show("")
+              }}
+            >
+              Remove logo
+            </button>
+          )}
+        </div>
+        {problem && (
+          <small className="error" role="alert">
+            {problem}
+          </small>
+        )}
+        <Field
+          label="Retailer name"
+          required
+          name="name"
+          defaultValue={r?.name}
+          maxLength={64}
+          onChange={(e) => rename(e.target.value)}
+        />
+        {!store && !listed && (
+          <div className="stack tight">
+            <RetailerPicker
+              h={h}
+              label="Accepted at"
+              placeholder="Add stores for a multi-store card"
+              exclude={r ? [r.id] : []}
+              values={accepts}
+              pick={toggle}
+              create={() => add(true)}
+            />
+            {accepts.length > 0 && (
+              <div className="row flex-wrap">
+                {accepts.map((id) => {
+                  const store = h.retailers.find((other) => other.id === id)?.name
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      className="secondary chip"
+                      aria-label={"Remove " + store}
+                      onClick={() => toggle(id)}
+                    >
+                      {store}
+                      <X />
+                    </button>
+                  )
+                })}
+              </div>
+            )}
+          </div>
+        )}
+        {/* A list of stores puts the card in the Multi-store category. */}
+        {accepts.length > 0 && (
+          <input
+            type="hidden"
+            name="categoryId"
+            value={h.categories.find((c) => c.seed === storesSeed)?.id ?? ""}
+          />
+        )}
+        <div className="form-grid">
+          {!accepts.length && (
+            <Categories h={h} value={r?.accepts?.length ? undefined : r?.categoryId} />
+          )}
+          <Field
+            label="Brand color"
+            type="color"
+            value={color}
+            onChange={(e) => paint(e.target.value)}
+          />
+        </div>
         <Field
           label="Website"
           name="siteUrl"
@@ -157,125 +330,115 @@ export function RetailForm({
           {...address}
           invalid="Enter a valid website address."
         />
-        {r && (
-          <div className="row">
-            <Mark r={r} />
-            <span className="muted">
-              {r.assetId
-                ? "Uploaded logo"
-                : r.siteUrl
-                  ? "Logo from the website, or initials when it has none"
-                  : "Initials · add a website or upload a logo"}
-            </span>
-          </div>
-        )}
         <Field
-          label="Logo · PNG, JPEG, WebP or SVG up to 1 MiB"
-          name="logo"
-          type="file"
-          accept="image/png,image/jpeg,image/webp,image/svg+xml,.svg"
+          label="Also known as"
+          name="aliases"
+          placeholder="Nicknames, separated by commas"
+          defaultValue={r?.aliases?.join(", ")}
         />
-        {r?.assetId && (
-          <label className="row">
-            <input type="checkbox" name="clear" />
-            Remove uploaded logo
-          </label>
-        )}
-        {admin && (
-          <details>
-            <summary>Balance check link</summary>
-            <Field
-              label="Balance check link"
-              name="balanceUrl"
-              defaultValue={r?.balanceUrl ?? ""}
-              {...address}
-              invalid="Enter a valid balance-check address."
-            />
-          </details>
-        )}
         {r && (
           <label className="row">
             <input type="checkbox" name="retired" defaultChecked={!!r.disabledAt} />
-            Retired · hide for new cards
+            Hide from new cards
           </label>
         )}
       </Form>
+      {adding && (
+        <RetailForm h={h} store refresh={refresh} onCreated={toggle} close={() => add(false)} />
+      )}
     </Modal>
   )
 }
-export function Directory({ h, refresh, close, admin }: { admin: boolean } & Props) {
+export function Directory({ h, refresh, admin }: { admin: boolean } & Omit<Props, "close">) {
   const [r, choose] = useState<Retailer | null>(),
     [cat, pick] = useState<Category | null>(),
-    [search, filter] = useState("")
+    [search, filter] = useState(""),
+    [managing, manage] = useState(false)
+  const found = findRetailers(h.retailers, search)
   return (
-    <Modal title={admin ? "Retailers & categories" : "Retailers"} close={close}>
+    <>
       <div className="stack">
-        {admin && (
-          <details>
-            <summary>Manage categories</summary>
-            <div className="stack rows">
-              {h.categories.map((c) => {
-                const Icon = icons[c.icon]
-                return (
-                  <button key={c.id} className="setting" onClick={() => pick(c)}>
-                    <Icon />
-                    {c.name}
-                    <ChevronRight />
-                  </button>
-                )
-              })}
-              <button className="secondary" onClick={() => pick(null)}>
-                <Plus />
-                New category
-              </button>
-            </div>
-          </details>
-        )}
-        <button className="primary" onClick={() => choose(null)}>
-          <Plus />
-          New retailer
-        </button>
-        <div className="search">
-          <Search />
-          <input
-            type="search"
-            aria-label="Find retailer"
-            placeholder="Find retailer"
-            value={search}
-            onChange={(e) => filter(e.target.value)}
-          />
+        {/* Stays in reach while scrolling a long directory. */}
+        <div className="retailer-toolbar">
+          <div className="search grow min-w-0">
+            <Search />
+            <input
+              type="search"
+              aria-label="Find retailer"
+              placeholder="Find retailer"
+              value={search}
+              onChange={(e) => filter(e.target.value)}
+            />
+          </div>
+          {admin && (
+            <button className="secondary" aria-label="Categories" onClick={() => manage(true)}>
+              <Tags />
+              <span>Categories</span>
+            </button>
+          )}
+          <button className="primary" aria-label="New retailer" onClick={() => choose(null)}>
+            <Plus />
+            <span>New retailer</span>
+          </button>
         </div>
-        {!h.retailers.some((r) => r.name.toLowerCase().includes(search.toLowerCase())) && (
+        {!found.length && (
           <p role="status">No matching retailers. Try another name or create a retailer.</p>
         )}
-        {h.retailers
-          .filter((r) => r.name.toLowerCase().includes(search.toLowerCase()))
-          .map((item) => (
-            <div key={item.id} className="row">
-              <Mark r={item} />
-              <strong className="grow">
-                {item.name} {item.disabledAt ? "(Retired)" : ""}
-              </strong>
-              {admin && (
-                <button
-                  className="link"
-                  aria-label={"Edit " + item.name}
-                  onClick={() => choose(item)}
-                >
-                  Edit
-                </button>
-              )}
-            </div>
-          ))}
+        <ul className="retailer-grid">
+          {found.map((item) => {
+            const tile = (
+              <>
+                <Mark r={item} />
+                <strong>{item.name}</strong>
+                {!!item.accepts?.length && (
+                  <small>
+                    {item.accepts.length} {item.accepts.length === 1 ? "store" : "stores"}
+                  </small>
+                )}
+                {item.disabledAt && <small>Retired</small>}
+              </>
+            )
+            const className = "retailer-tile" + (item.disabledAt ? " retired" : "")
+            return (
+              <li key={item.id}>
+                {admin ? (
+                  <button
+                    className={className}
+                    aria-label={"Edit " + item.name}
+                    onClick={() => choose(item)}
+                  >
+                    {tile}
+                  </button>
+                ) : (
+                  <div className={className}>{tile}</div>
+                )}
+              </li>
+            )
+          })}
+        </ul>
       </div>
+      {managing && (
+        <Modal title="Categories" close={() => manage(false)}>
+          <div className="stack rows">
+            {h.categories.map((c) => {
+              const Icon = icons[c.icon]
+              return (
+                <button key={c.id} className="setting" onClick={() => pick(c)}>
+                  <Icon />
+                  {c.name}
+                  <ChevronRight />
+                </button>
+              )
+            })}
+            <button className="secondary" onClick={() => pick(null)}>
+              <Plus />
+              New category
+            </button>
+          </div>
+        </Modal>
+      )}
       {r !== undefined && (
-        <RetailForm
-          admin={admin}
-          h={h}
-          r={r ?? undefined}
-          refresh={refresh}
-          close={() => choose(undefined)}
-        />
+        <RetailForm h={h} r={r ?? undefined} refresh={refresh} close={() => choose(undefined)} />
       )}
       {cat !== undefined && (
         <Modal title={cat ? "Edit category" : "New category"} close={() => pick(undefined)}>
@@ -295,7 +458,7 @@ export function Directory({ h, refresh, close, admin }: { admin: boolean } & Pro
               label="Name"
               name="name"
               defaultValue={cat?.name}
-              readOnly={cat?.seed === "category-tag"}
+              readOnly={reservedCategory(cat?.seed)}
             />
             <Field
               required
@@ -315,7 +478,7 @@ export function Directory({ h, refresh, close, admin }: { admin: boolean } & Pro
               </Choice>
             </label>
           </Form>
-          {cat && cat.seed !== "category-tag" && (
+          {cat && !reservedCategory(cat.seed) && (
             <details className="mt-4">
               <summary>Delete category</summary>
               <Form
@@ -333,6 +496,6 @@ export function Directory({ h, refresh, close, admin }: { admin: boolean } & Pro
           )}
         </Modal>
       )}
-    </Modal>
+    </>
   )
 }

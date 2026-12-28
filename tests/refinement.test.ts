@@ -46,7 +46,6 @@ test("case preservation, shared preferences and transaction-safe deletion permis
           requestId: randomUUID(),
           balance: 100,
           lastFour: "0002",
-          original: null,
           acquired: null,
           expires: null,
           notes: "",

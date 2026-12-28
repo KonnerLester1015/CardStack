@@ -1,4 +1,3 @@
-export const currencies = Intl.supportedValuesOf("currency")
 export const maxMinor = 999_999_999_999
 export function precision(currency: string) {
   return (
@@ -6,8 +5,18 @@ export function precision(currency: string) {
       .maximumFractionDigits ?? 2
   )
 }
-export function parseMoney(raw: string, currency: string) {
+export function parseMoney(input: string, currency: string) {
   const digits = precision(currency)
+  const symbol = new Intl.NumberFormat("en", {
+    style: "currency",
+    currency,
+    currencyDisplay: "narrowSymbol",
+  })
+    .formatToParts(0)
+    .find((p) => p.type === "currency")!.value
+  // Pasted amounts carry spaces, invisible direction marks, or the currency symbol.
+  let raw = input.replace(/\p{Cf}/gu, "").trim()
+  if (raw.startsWith(symbol)) raw = raw.slice(symbol.length).trim()
   if (
     !new RegExp(digits ? "^[0-9]{1,12}(?:[.][0-9]{1," + digits + "})?$" : "^[0-9]{1,12}$").test(raw)
   )

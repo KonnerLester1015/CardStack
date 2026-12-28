@@ -32,7 +32,9 @@ export function admin(_req: Request, res: Response, next: NextFunction) {
   next()
 }
 export const settings = (s: Store) =>
-  s.one<{ currency: string; generation: string }>(sql`select currency,generation from settings`)
+  s.one<{ currency: string; generation: string }>(
+    sql`select 'USD' as currency,generation from settings`,
+  )
 export const errors: ErrorRequestHandler = (err, _req, res, _next) => {
   let status = 500,
     code = "internal",

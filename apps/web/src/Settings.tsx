@@ -1,11 +1,10 @@
 import { useState } from "react"
 import {
   Check,
+  ListChecks,
   KeyRound,
   LogOut,
-  Store,
   Users,
-  Coins,
   Sun,
   Moon,
   Monitor,
@@ -14,8 +13,6 @@ import {
 } from "lucide-react"
 import {
   accents,
-  cardProperties,
-  type CardProperty,
   type Session,
   type User,
   type Prefs,
@@ -57,7 +54,7 @@ export function SettingsPanel({
   snapshot,
   change,
 }: Props) {
-  const { user, prefs, currency } = session,
+  const { user, prefs } = session,
     admin = user.role === "admin"
   const [profile, edit] = useState(false)
   return (
@@ -142,30 +139,6 @@ export function SettingsPanel({
           </div>
         </div>
       </section>
-      <section className="panel stack">
-        <div>
-          <h2>Card details</h2>
-          <small>Choose what shows on cards and in card details. This applies only to you.</small>
-        </div>
-        <div className="properties" role="group" aria-label="Card details">
-          {(Object.keys(cardProperties) as CardProperty[]).map((key) => (
-            <label key={key} className="row">
-              <input
-                type="checkbox"
-                checked={!prefs.hidden.includes(key)}
-                onChange={(e) =>
-                  save({
-                    hidden: e.target.checked
-                      ? prefs.hidden.filter((k) => k !== key)
-                      : [...prefs.hidden, key],
-                  })
-                }
-              />
-              {cardProperties[key]}
-            </label>
-          ))}
-        </div>
-      </section>
       <Device session={session} h={h} snapshot={snapshot} change={change} />
       {admin && (
         <section className="panel stack">
@@ -178,24 +151,13 @@ export function SettingsPanel({
             Household accounts
             <ChevronRight />
           </button>
-        </section>
-      )}
-      <section className="panel stack">
-        <h2>Collection management</h2>
-        <button className="setting" onClick={() => show("directory")}>
-          <Store />
-          {admin ? "Retailers & categories" : "Retailers"}
-          <ChevronRight />
-        </button>
-        {admin && (
-          <button className="setting" onClick={() => show("currency")}>
-            <Coins />
-            Currency · {currency}
-            <Restricted />
+          <button className="setting" onClick={() => show("fields")}>
+            <ListChecks />
+            Card fields
             <ChevronRight />
           </button>
-        )}
-      </section>
+        </section>
+      )}
       {admin && <Backups />}
       <section className="panel stack">
         <h2>Session</h2>

@@ -1,11 +1,9 @@
 import { z } from "zod"
-import { currencies, maxMinor } from "./money.js"
+import { maxMinor } from "./money.js"
 export const id = z.uuid()
 export const timestamp = z.iso.datetime()
 export const minor = z.int().min(0).max(maxMinor)
-export const currency = z
-  .string()
-  .refine((v) => currencies.includes(v), "Select a supported currency.")
+export const currency = z.literal("USD")
 export const safe = (max: number) =>
   z
     .string()
@@ -26,7 +24,10 @@ export const username = z
 
 export const password = z.string().min(12).max(256)
 export const credentials = z.strictObject({ username, password })
-export const setup = credentials.extend({ secret: z.string().min(1).max(512), currency })
+export const setup = credentials.extend({
+  secret: z.string().min(1).max(512),
+  currency: currency.default("USD"),
+})
 export const accents = {
   indigo: "#4F46E5",
   purple: "#9333EA",
@@ -44,7 +45,6 @@ export const cardProperties = {
   owner: "Owner",
   category: "Category",
   type: "Type",
-  original: "Original value",
   location: "Location",
   acquired: "Acquired",
   expires: "Expiration",
@@ -53,16 +53,21 @@ export const cardProperties = {
   updated: "Updated",
 } as const
 export type CardProperty = keyof typeof cardProperties
+// Card fields the household has chosen to leave off.
+export const hiddenFields = z
+  .array(z.enum(Object.keys(cardProperties) as [CardProperty, ...CardProperty[]]))
+  .transform((list) => [...new Set(list)])
 export const preferences = z.strictObject({
-  hidden: z
-    .array(z.enum(Object.keys(cardProperties) as [CardProperty, ...CardProperty[]]))
-    .max(10)
-    .transform((list) => [...new Set(list)]),
   accent: z.enum(Object.keys(accents) as (keyof typeof accents)[]),
   theme: z.enum(["light", "dark", "system"]),
   view: z.enum(["grid", "list"]),
   sort: z.enum(["name", "balance", "added", "updated"]),
 })
+// Multi-store cards all belong to one seeded category.
+export const storesSeed = "category-stores"
+// Categories the app relies on, so they cannot be renamed or deleted.
+export const reservedCategory = (seed: string | null | undefined) =>
+  seed === "category-tag" || seed === storesSeed
 export const category = z.strictObject({
   name: label,
   icon: z.enum([
@@ -77,6 +82,7 @@ export const category = z.strictObject({
     "game",
     "shirt",
     "tag",
+    "stores",
   ]),
   sortOrder: z.int().min(0).max(9999),
 })
@@ -100,6 +106,9 @@ export const retailer = z.strictObject({
   siteUrl: link,
   balanceUrl: link,
   assetId: id.nullable(),
+  aliases: z.array(label).max(10).optional(),
+  // The stores a multi-store card works at. Empty for an ordinary retailer.
+  accepts: z.array(id).max(100).optional(),
 })
 export const cardType = z.enum(["unspecified", "physical", "digital"])
 export const cardFields = z.strictObject({
@@ -109,7 +118,6 @@ export const cardFields = z.strictObject({
     .string()
     .regex(/^[0-9]{4}$/, "Use exactly four digits.")
     .nullable(),
-  original: minor.nullable(),
   type: cardType,
   location: safe(80),
   acquired: z.iso.date().nullable(),
@@ -119,6 +127,8 @@ export const cardFields = z.strictObject({
 export const version = z.int().positive()
 export const opening = cardFields.extend({
   balance: minor,
+  // Only set when adding a card. A balance adjustment clears it.
+  balanceUnknown: z.boolean().default(false),
   requestId: id,
   currency: currency.optional(),
 })
@@ -171,6 +181,7 @@ export type Retailer = z.infer<typeof retailer> & {
 export type Card = z.infer<typeof cardFields> & {
   id: string
   balance: number
+  balanceUnknown: boolean
   version: number
   creatorId: string | null
   createdAt: string
@@ -195,5 +206,6 @@ export type Household = {
   categories: Category[]
   retailers: Retailer[]
   cards: Card[]
+  hidden: CardProperty[]
 }
 export type Session = { user: User; prefs: Prefs; currency: string; generation: string }

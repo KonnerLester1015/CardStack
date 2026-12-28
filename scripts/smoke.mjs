@@ -85,7 +85,6 @@ for (const arch of process.argv.slice(2)) {
       location: "",
       acquired: null,
       expires: null,
-      original: null,
       ownerId: null,
     })
     stop()

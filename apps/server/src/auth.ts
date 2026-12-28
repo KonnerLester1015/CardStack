@@ -4,13 +4,13 @@ import { z } from "zod"
 import {
   credentials,
   preferences,
+  hiddenFields,
   normalize,
   label,
   setup,
   password,
   id,
   role,
-  currency,
   type User,
 } from "../../../packages/shared/schema.js"
 import { sql, type Store } from "./db.js"
@@ -38,12 +38,8 @@ export function auth(s: Store, secret: string, secure: boolean) {
         .find((c) => c.startsWith(cookie + "="))
         ?.slice(cookie.length + 1) ?? "",
     )
-  const prefs = (uid: string) => {
-    const row = s.one<{ hidden: string }>(
-      sql`select theme,accent,view,sort,hidden from preferences where userId=${uid}`,
-    )
-    return row && { ...row, hidden: JSON.parse(row.hidden) as string[] }
-  }
+  const prefs = (uid: string) =>
+    s.one(sql`select theme,accent,view,sort from preferences where userId=${uid}`)
   const info = (user: User) => ({ user, prefs: prefs(user.id), ...settings(s) })
   function login(req: Request, res: Response, uid: string) {
     const key = randomBytes(32).toString("hex"),
@@ -141,12 +137,7 @@ export function auth(s: Store, secret: string, secure: boolean) {
   })
   r.get("/preferences", (_req, res) => res.json(prefs(actor(res).id)))
   r.patch("/preferences", (req, res) => {
-    const { hidden, ...fields } = preferences.partial().parse(req.body)
-    s.update(
-      "preferences",
-      { ...fields, ...(hidden ? { hidden: JSON.stringify(hidden) } : {}) },
-      sql`userId=${actor(res).id}`,
-    )
+    s.update("preferences", preferences.partial().parse(req.body), sql`userId=${actor(res).id}`)
     res.json(prefs(actor(res).id))
   })
   r.get("/users", admin, (_req, res) =>
@@ -172,14 +163,9 @@ export function auth(s: Store, secret: string, secure: boolean) {
   })
   r.get("/settings", admin, (_req, res) => res.json(settings(s)))
   r.patch("/settings", admin, (req, res) => {
-    const data = z.strictObject({ currency }).parse(req.body)
-    check(
-      !s.one(sql`select id from events where before is not null limit 1`),
-      "Currency is locked once a monetary record exists.",
-      409,
-    )
-    s.update("settings", data, sql`id=1`)
-    res.json(settings(s))
+    const { hidden } = z.strictObject({ hidden: hiddenFields }).parse(req.body)
+    s.update("settings", { hidden: JSON.stringify(hidden) }, sql`id=1`)
+    res.json({ ok: true })
   })
   return r
 }

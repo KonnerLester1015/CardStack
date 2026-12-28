@@ -12,6 +12,7 @@ import {
 } from "../../../packages/shared/schema.js"
 import { findCard, retry, event } from "./cards.js"
 import { actor, check } from "./http.js"
+import { cardRow } from "./directory.js"
 import { sql, type Store } from "./db.js"
 
 function post(
@@ -25,19 +26,22 @@ function post(
   if (previous) return previous
   const card = findCard(s, uid, data.version)
   const { amount, note, requestId } = data
+  check(kind === "adjust" || !card.balanceUnknown, "Set the balance first.")
   check(kind === "adjust" || amount > 0, "Enter a positive amount.")
   const value = kind === "adjust" ? amount : card.balance + (kind === "purchase" ? -amount : amount)
   check(value >= 0, "That purchase exceeds the available balance.")
   check(minor.safeParse(value).success, "The new balance exceeds the limit.")
-  check(value !== card.balance, "Balance is unchanged.")
+  // Finding out an unknown card is empty is a change, though the number stays 0.
+  check(value !== card.balance || card.balanceUnknown, "Balance is unchanged.")
   const now = new Date().toISOString()
   const next = {
     ...card,
     balance: value,
+    balanceUnknown: false,
     version: card.version + 1,
     updatedAt: now,
   }
-  s.update("cards", next, sql`id=${uid}`)
+  s.update("cards", cardRow(next), sql`id=${uid}`)
   event(s, user, next, kind, { before: card.balance, note, requestId, fingerprint })
   return next
 }

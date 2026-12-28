@@ -11,6 +11,7 @@ import { api, data, day, expiry, Form, Field, Modal, uuid } from "./ui"
 
 import { Feed } from "./Activity"
 import { owner } from "./Collection"
+import { acceptedAt } from "../../../packages/shared/collection"
 import { Mark } from "./Directory"
 const titles = {
   purchase: "Record purchase",
@@ -47,15 +48,17 @@ export function Detail({
     [key, set] = useState(() => uuid())
   const [remaining, setRemaining] = useState(false)
   const financial = kind === "purchase" || kind === "adjust"
+  const balance = c.balanceUnknown ? "Unknown" : money(c.balance, currency)
+  const label = (k: Kind) => (k === "adjust" && c.balanceUnknown ? "Set balance" : titles[k])
   const open = (k: Kind) => {
     setRemaining(false)
     set(uuid())
     choose(k)
   }
   const actionDialog = kind && (
-    <Modal title={titles[kind]} close={quick ? close : () => choose(undefined)}>
+    <Modal title={label(kind)} close={quick ? close : () => choose(undefined)}>
       <Form
-        submit={titles[kind]}
+        submit={label(kind)}
         danger={kind === "delete"}
         onSave={async (f) => {
           const entered = financial ? parseMoney(data(f, "amount"), currency) : 0
@@ -88,7 +91,7 @@ export function Detail({
       >
         <p>
           {r.name} {c.lastFour && "•••• " + c.lastFour} · {owner(h, c.ownerId)} · Current balance{" "}
-          {money(c.balance, currency)}
+          {balance}
         </p>
         {financial ? (
           <>
@@ -104,13 +107,22 @@ export function Detail({
             )}
             <Field
               key={String(remaining)}
-              label={kind === "adjust" ? "Corrected balance" : remaining ? "New balance" : "Amount"}
+              label={
+                kind === "adjust"
+                  ? c.balanceUnknown
+                    ? "Current balance"
+                    : "Corrected balance"
+                  : remaining
+                    ? "New balance"
+                    : "Amount"
+              }
               inputMode="decimal"
               name="amount"
+              prefix="$"
               required
               placeholder={kind === "adjust" ? decimal(c.balance, currency) : "0"}
             />
-            <Field label="Description · optional" name="note" maxLength={160} />
+            <Field label="Description" name="note" maxLength={160} />
           </>
         ) : (
           <>
@@ -135,7 +147,6 @@ export function Detail({
     owner: owner(h, c.ownerId),
     category: h.categories.find((a) => a.id === r.categoryId)?.name,
     type: c.type === "digital" ? "Digital" : "Physical",
-    original: c.original !== null ? money(c.original, currency) : null,
     location: c.location,
     acquired: c.acquired && day(c.acquired),
     expires: c.expires && expiration(c.expires),
@@ -154,7 +165,7 @@ export function Detail({
           <Mark r={r} />
           <div className="grow min-w-0">
             <small>{c.lastFour ? "•••• " + c.lastFour : "Gift card"}</small>
-            <h1>{money(c.balance, currency)}</h1>
+            <h1>{balance}</h1>
           </div>
           <button className="secondary" onClick={edit}>
             <Pencil />
@@ -170,14 +181,10 @@ export function Detail({
           )}
           <button className="secondary" onClick={() => open("adjust")}>
             <Scale />
-            {titles.adjust}
+            {label("adjust")}
           </button>
         </div>
-        {r.balanceUrl && (
-          <a className="link" href={r.balanceUrl} target="_blank" rel="noopener noreferrer">
-            Check balance at retailer ↗
-          </a>
-        )}
+        {!!r.accepts?.length && <p>{acceptedAt(h.retailers, r)}</p>}
         {shown.length > 0 && (
           <dl>
             {shown.map((key) => (
