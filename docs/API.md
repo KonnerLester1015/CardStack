@@ -42,6 +42,7 @@ Only setup/status, setup and login are public. A temporary password permits only
 | GET /activity                                                  | Optional card, actor, retailer IDs, type, from (inclusive), until (exclusive) as UTC ISO timestamps. Returns events and more. Page starts at 1; limit defaults to 25, maximum 100.                        |
 | GET /categories, /retailers                                    | Household directory, including retired retailers                                                                                                                                                          |
 | POST /retailers                                                | name, categoryId, color (#RRGGBB), nullable siteUrl, balanceUrl and assetId, optional aliases (up to 10 other names). Links may be a bare host such as acehardware.com, stored as https://acehardware.com |
+| PATCH /retailers/:id                                           | Any member. Any retailer fields, including retired boolean                                                                                                                                                |
 | GET /retailers/assets/:id                                      | Sanitized PNG with no-store                                                                                                                                                                               |
 | POST /retailers/assets                                         | Any member. image as bare base64, 1 MiB decoded: one PNG/JPEG/WebP frame up to 2048 pixels each dimension, or an SVG without external references, stored as PNG up to 192 pixels                          |
 | GET /retailers/icons/:host                                     | Icon fetched from a retailer website host already in the directory, as a PNG up to 128 pixels, cached privately for CARDSTACK_ICON_DAYS days. 404 when there is none                                      |
@@ -82,7 +83,6 @@ Card type is physical, digital or unspecified. Calendar dates use YYYY-MM-DD. Ow
 | GET, POST /users                         | List accounts or create with username, password and role (user/admin).                                |
 | PATCH /users/:id                         | role and/or disabled boolean                                                                          |
 | POST /users/:id/reset-password           | password. Forces change and revokes sessions.                                                         |
-| PATCH /retailers/:id                     | Any retailer fields, including retired boolean                                                        |
 | POST, PATCH /categories, /categories/:id | POST name, icon, sortOrder. PATCH a subset on the ID path.                                            |
 | DELETE /categories/:id                   | to (another category ID)                                                                              |
 | GET, PATCH /settings                     | Read currency (always USD) and generation, or submit hidden (card fields left off for the household). |

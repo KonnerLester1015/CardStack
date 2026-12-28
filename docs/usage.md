@@ -4,12 +4,12 @@
 
 An administrator creates an account for each person in **Settings → Household accounts** and gives them the temporary password privately. They choose a new one when they first sign in.
 
-|                                                  | Standard user        | Administrator |
-| ------------------------------------------------ | -------------------- | ------------- |
-| Add, edit and reassign cards, record purchases   | Yes                  | Yes           |
-| Delete cards                                     | Their own and shared | Any           |
-| Add a retailer                                   | Yes                  | Yes           |
-| Edit retailers, categories, accounts and backups | No                   | Yes           |
+|                                                | Standard user        | Administrator |
+| ---------------------------------------------- | -------------------- | ------------- |
+| Add, edit and reassign cards, record purchases | Yes                  | Yes           |
+| Delete cards                                   | Their own and shared | Any           |
+| Add, edit and retire retailers                 | Yes                  | Yes           |
+| Manage categories, accounts and backups        | No                   | Yes           |
 
 Everyone sees and manages the same collection. Theme and accent color are personal and follow the account. Administrators choose which card fields the household uses in **Settings → Card fields**; removing one keeps the values already saved.
 
@@ -38,9 +38,9 @@ Retailer search also matches nicknames, such as BW3 for Buffalo Wild Wings. Comm
 
 When the server starts, or a retailer's website is saved, CardStack downloads that website's icon and stores it in the database. Initials show until a logo arrives. Set `CARDSTACK_ICON_DAYS=0` to never contact retailer websites.
 
-You can upload a PNG, JPEG, WebP or SVG up to 1 MiB when creating a retailer. Administrators can replace it later. Only upload logos you have the right to use.
+You can upload a PNG, JPEG, WebP or SVG up to 1 MiB when creating a retailer, and replace it later. Only upload logos you have the right to use.
 
-Administrators can also retire a retailer to hide it from new cards, reorder categories, and move a category's retailers before deleting it.
+Narrow the list with the **Category** filter. Tap a retailer to edit it, or retire it to hide it from new cards. Administrators can also reorder categories, and move a category's retailers before deleting it.
 
 ## Install on a phone
 

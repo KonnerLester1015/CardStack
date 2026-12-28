@@ -237,6 +237,15 @@ test("only administrators hide card fields, for the whole household", async (t) 
     .send({ current: password, password: randomUUID() })
     .expect(200)
   await member.patch("/api/v1/settings").send({ hidden: [] }).expect(403)
+  const [first] = (await member.get("/api/v1/retailers")).body as Retailer[]
+  await member
+    .patch("/api/v1/retailers/" + first.id)
+    .send({ name: "Renamed by member", retired: true })
+    .expect(200)
+  await member
+    .patch("/api/v1/categories/" + first.categoryId)
+    .send({ name: "Nope" })
+    .expect(403)
   assert.deepEqual((await member.get("/api/v1/household")).body.hidden, ["notes", "owner"])
   const { body: file } = await admin.get("/api/v1/backups/export").expect(200)
   await admin.patch("/api/v1/settings").send({ hidden: [] }).expect(200)
