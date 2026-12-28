@@ -64,7 +64,9 @@ export function Device({
         <div className="grow">
           <strong>Offline access</strong>
           <small className="block" role="status">
-            {snapshot ? "Enabled" : "Off"} · Read-only collection
+            {isSecureContext
+              ? (snapshot ? "Enabled" : "Off") + " · Read-only collection"
+              : "Unavailable · Requires HTTPS"}
           </small>
         </div>
         <button
@@ -72,7 +74,7 @@ export function Device({
           aria-checked={!!snapshot}
           aria-label="Offline access"
           className="toggle"
-          disabled={busy}
+          disabled={busy || !isSecureContext}
           onClick={() => (snapshot ? disable() : ask(true))}
         >
           <span />

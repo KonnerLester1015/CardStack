@@ -55,3 +55,31 @@ test("expired session cannot read cards", async (t) => {
   s.run(sql`update sessions set expires=0`)
   await admin.get("/api/v1/cards").expect(401)
 })
+test("plain HTTP beyond localhost needs explicit permission", async (t) => {
+  const { s } = await fixture(t)
+  const lan = "http://192.168.1.50:8080"
+  const app = (origin: string, insecure?: boolean) =>
+    application(s, origin, secret, undefined, 0, insecure)
+  assert.throws(() => app(lan), /CARDSTACK_ALLOW_INSECURE_HTTP/)
+  for (const bad of [lan + "/", lan + "/cards", "ftp://192.168.1.50", "192.168.1.50:8080"])
+    assert.throws(() => app(bad, true), /CARDSTACK_ORIGIN/)
+  const login = (origin: string) =>
+    request(app(lan, true))
+      .post("/api/v1/auth/login")
+      .set("Origin", origin)
+      .send({ username: "admin", password })
+  await login("http://192.168.1.51:8080").expect(403)
+  const res = await login(lan).expect(200)
+  const cookie = res.headers["set-cookie"][0]
+  for (const part of ["HttpOnly", "SameSite=Strict"]) assert.ok(cookie.includes(part))
+  assert.doesNotMatch(cookie, /Secure|__Host-/)
+  assert.equal(res.headers["strict-transport-security"], undefined)
+  assert.doesNotMatch(res.headers["content-security-policy"], /upgrade-insecure-requests/)
+  // Permission to use HTTP never weakens an HTTPS address.
+  const https = await request(app("https://home.test", true))
+    .post("/api/v1/auth/login")
+    .set("Origin", "https://home.test")
+    .send({ username: "admin", password })
+    .expect(200)
+  assert.match(https.headers["set-cookie"][0], /^__Host-.*Secure/)
+})

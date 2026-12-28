@@ -3,7 +3,7 @@ import { useState } from "react"
 import { RetailerPicker } from "./RetailerPicker"
 import type { Card, Household } from "../../../packages/shared/schema"
 import { parseMoney, decimal } from "../../../packages/shared/money"
-import { api, data, Field, Form, Modal } from "./ui"
+import { api, data, Field, Form, Modal, uuid } from "./ui"
 import { RetailForm } from "./Directory"
 export function CardForm({
   h,
@@ -21,7 +21,7 @@ export function CardForm({
   close: () => void
 }) {
   const [balance, setBalance] = useState("")
-  const [requestId] = useState(() => crypto.randomUUID())
+  const [requestId] = useState(() => uuid())
   const [retailerId, pick] = useState(c?.retailerId ?? ""),
     [missing, warn] = useState(false),
     [invalid, explain] = useState(""),

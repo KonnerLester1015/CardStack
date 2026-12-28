@@ -81,17 +81,18 @@ docker logs cardstack
 The log shows a one-time setup secret. Open <http://localhost:8080>, enter it, and create your administrator account. The secret stops working once setup is complete.
 
 > [!IMPORTANT]
-> `http://localhost` only works on the computer running Docker. To use CardStack from a phone or another computer, [put it behind HTTPS](docs/configuration.md#use-it-from-other-devices). Keep it on a private network.
+> `http://localhost` only works on the computer running Docker. To use CardStack from a phone or another computer, [put it behind HTTPS](docs/configuration.md#use-it-from-other-devices), or [allow plain HTTP](docs/configuration.md#plain-http-on-a-private-network) on a network you trust. Keep it on a private network.
 
 ## Environment variables
 
 All are optional.
 
-| Variable                 | Default                 | Purpose                                                                              |
-| ------------------------ | ----------------------- | ------------------------------------------------------------------------------------ |
-| `CARDSTACK_ORIGIN`       | `http://localhost:8080` | The exact address you open in the browser. Anything except localhost must use HTTPS. |
-| `CARDSTACK_SETUP_SECRET` | generated               | Choose your own setup secret, 24 characters or more.                                 |
-| `CARDSTACK_ICON_DAYS`    | `30`                    | Days to keep retailer logos before refreshing. `0` never contacts retailer websites. |
+| Variable                        | Default                 | Purpose                                                                              |
+| ------------------------------- | ----------------------- | ------------------------------------------------------------------------------------ |
+| `CARDSTACK_ORIGIN`              | `http://localhost:8080` | The exact address you open in the browser. Anything except localhost must use HTTPS. |
+| `CARDSTACK_ALLOW_INSECURE_HTTP` | `false`                 | Set to `true` to allow an `http://` address on a private network you trust.          |
+| `CARDSTACK_SETUP_SECRET`        | generated               | Choose your own setup secret, 24 characters or more.                                 |
+| `CARDSTACK_ICON_DAYS`           | `30`                    | Days to keep retailer logos before refreshing. `0` never contacts retailer websites. |
 
 See [Configuration](docs/configuration.md) for the rest.
 

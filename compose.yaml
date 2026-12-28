@@ -9,6 +9,8 @@ services:
     environment:
       # The exact address you open in the browser.
       CARDSTACK_ORIGIN: ${CARDSTACK_ORIGIN:-http://localhost:8080}
+      # Set to true only to use an http:// address on a private network you trust.
+      CARDSTACK_ALLOW_INSECURE_HTTP: ${CARDSTACK_ALLOW_INSECURE_HTTP:-false}
       CARDSTACK_SETUP_SECRET: ${CARDSTACK_SETUP_SECRET:-}
       CARDSTACK_TRUST_PROXY: ${CARDSTACK_TRUST_PROXY:-}
       CARDSTACK_ICON_DAYS: ${CARDSTACK_ICON_DAYS:-30}

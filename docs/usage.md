@@ -38,6 +38,6 @@ This needs [HTTPS](configuration.md#use-it-from-other-devices). On an iPhone, op
 
 ## Offline access
 
-Turn this on per device in **Settings → Device preferences**. It saves a read-only copy of balances, retailers, categories, owners, card types and last four digits. The copy expires 24 hours after the last sync.
+This also needs HTTPS. Turn this on per device in **Settings → Device preferences**. It saves a read-only copy of balances, retailers, categories, owners, card types and last four digits. The copy expires 24 hours after the last sync.
 
 The copy is not encrypted and has no password of its own, so only use it on devices you trust. Sign out or clear it before sharing the device.
