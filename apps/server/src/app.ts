@@ -14,16 +14,17 @@ export function application(
   secret: string,
   proxy?: string,
   iconDays = 0,
+  insecure = false,
 ) {
   const app = express()
   const secure = origin.startsWith("https://")
   if (
     !URL.canParse(origin) ||
     new URL(origin).origin !== origin ||
-    (!secure && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin))
+    (!secure && !(insecure ? /^http:/ : /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/).test(origin))
   )
     throw Error(
-      "CARDSTACK_ORIGIN must be an https:// address, or http://localhost for this computer only, with no path or trailing slash.",
+      "CARDSTACK_ORIGIN must be an https:// address, or http://localhost for this computer only, with no path or trailing slash. To use http:// on a private network, set CARDSTACK_ALLOW_INSECURE_HTTP=true.",
     )
   if (proxy) app.set("trust proxy", proxy)
   app.disable("x-powered-by")

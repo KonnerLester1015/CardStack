@@ -7,7 +7,7 @@ import {
   type Household,
 } from "../../../packages/shared/schema"
 import { decimal, money, parseMoney } from "../../../packages/shared/money"
-import { api, data, day, expiry, Form, Field, Modal } from "./ui"
+import { api, data, day, expiry, Form, Field, Modal, uuid } from "./ui"
 
 import { Feed } from "./Activity"
 import { owner } from "./Collection"
@@ -44,12 +44,12 @@ export function Detail({
 }) {
   const r = h.retailers.find((r) => r.id === c.retailerId)!
   const [kind, choose] = useState<Kind | undefined>(quick ? "purchase" : undefined),
-    [key, set] = useState(() => crypto.randomUUID())
+    [key, set] = useState(() => uuid())
   const [remaining, setRemaining] = useState(false)
   const financial = kind === "purchase" || kind === "adjust"
   const open = (k: Kind) => {
     setRemaining(false)
-    set(crypto.randomUUID())
+    set(uuid())
     choose(k)
   }
   const actionDialog = kind && (

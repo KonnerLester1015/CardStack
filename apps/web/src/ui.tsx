@@ -44,6 +44,15 @@ export function expiry(date: string) {
   const days = (new Date(date + "T23:59:59").getTime() - Date.now()) / 86400000
   return days < 0 ? "expired" : days <= 30 ? "soon" : "later"
 }
+// crypto.randomUUID is unavailable when CardStack is opened over plain HTTP on a private network.
+export function uuid() {
+  const bytes = crypto.getRandomValues(new Uint8Array(16))
+  bytes[6] = (bytes[6] & 0x0f) | 0x40
+  bytes[8] = (bytes[8] & 0x3f) | 0x80
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0"))
+    .join("")
+    .replace(/^(.{8})(.{4})(.{4})(.{4})/, "$1-$2-$3-$4-")
+}
 export const data = (f: FormData, key: string) => String(f.get(key) ?? "")
 export type Task = (f: FormData) => Promise<unknown>
 export function Form({
