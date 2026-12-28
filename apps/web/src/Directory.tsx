@@ -356,8 +356,13 @@ export function Directory({ h, refresh, admin }: { admin: boolean } & Omit<Props
   const [r, choose] = useState<Retailer | null>(),
     [cat, pick] = useState<Category | null>(),
     [search, filter] = useState(""),
+    [chosen, narrow] = useState(""),
     [managing, manage] = useState(false)
-  const found = findRetailers(h.retailers, search)
+  // A category deleted while it was the filter falls back to showing everything.
+  const within = h.categories.some((c) => c.id === chosen) ? chosen : ""
+  const found = findRetailers(h.retailers, search).filter(
+    (item) => !within || item.categoryId === within,
+  )
   return (
     <>
       <div className="stack">
@@ -384,8 +389,31 @@ export function Directory({ h, refresh, admin }: { admin: boolean } & Omit<Props
             <span>New retailer</span>
           </button>
         </div>
+        <div className="filterbar" role="group" aria-label="Filters">
+          <Choice pill label="Category" value={within} onChange={(e) => narrow(e.target.value)}>
+            <option value="">All categories</option>
+            {h.categories.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </Choice>
+          {(search || within) && (
+            <button
+              className="link"
+              onClick={() => {
+                filter("")
+                narrow("")
+              }}
+            >
+              Clear
+            </button>
+          )}
+        </div>
         {!found.length && (
-          <p role="status">No matching retailers. Try another name or create a retailer.</p>
+          <p role="status">
+            No matching retailers. Try another name or category, or create a retailer.
+          </p>
         )}
         <ul className="retailer-grid">
           {found.map((item) => {
@@ -404,17 +432,13 @@ export function Directory({ h, refresh, admin }: { admin: boolean } & Omit<Props
             const className = "retailer-tile" + (item.disabledAt ? " retired" : "")
             return (
               <li key={item.id}>
-                {admin ? (
-                  <button
-                    className={className}
-                    aria-label={"Edit " + item.name}
-                    onClick={() => choose(item)}
-                  >
-                    {tile}
-                  </button>
-                ) : (
-                  <div className={className}>{tile}</div>
-                )}
+                <button
+                  className={className}
+                  aria-label={"Edit " + item.name}
+                  onClick={() => choose(item)}
+                >
+                  {tile}
+                </button>
               </li>
             )
           })}

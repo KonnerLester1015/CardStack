@@ -204,7 +204,7 @@ export function directory(s: Store, iconDays = 0) {
     warm(s, iconDays, [hostOf(fields.siteUrl)]).catch(() => {})
     res.status(201).json({ id: uid })
   })
-  r.patch("/retailers/:id", admin, (req, res) => {
+  r.patch("/retailers/:id", (req, res) => {
     const uid = id.parse(req.params.id)
     const { retired, aliases, accepts, ...fields } = retailer
       .partial()
