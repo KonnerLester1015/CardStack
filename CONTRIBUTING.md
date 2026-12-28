@@ -1,8 +1,8 @@
 # Contributing
 
-Use Node 24.24.0 and npm. See README for setup. Keep changes focused, use strict shared validation, preserve accessibility and avoid new network dependencies. Write migrations with the next sequential three-digit prefix. Never edit an applied migration. Add tests for changed behavior. Use only synthetic fixtures and rights-cleared assets.
+Use Node 24.24.0 and npm. See [Development](docs/development.md) for setup. Keep changes focused, use strict shared validation, preserve accessibility and avoid new network dependencies. Write migrations with the next sequential three-digit prefix. Never edit an applied migration. Add tests for changed behavior. Use only synthetic fixtures and rights-cleared assets.
 
-Run `npm run format`, `npm run check`, `npm run e2e` and the Docker smoke test described in the README. Inspect actual browser screenshots before including changes to them. Do not include databases, credentials or backups. Use SECURITY.md for vulnerabilities.
+Run `npm run format`, `npm run check`, `npm run e2e` and the Docker smoke test described there. Inspect actual browser screenshots before including changes to them. Do not include databases, credentials or backups. Use SECURITY.md for vulnerabilities.
 
 ## Releases
 

@@ -1,7 +1,6 @@
 /* Select controls use a native modal top layer so an enclosing form cannot clip the list. */
 .choice,
-.secondary,
-.outline {
+.secondary {
   background: var(--paper);
   border: 1px solid var(--control);
   color: var(--ink);
@@ -86,11 +85,12 @@
   justify-content: flex-start;
   gap: 12px;
   border-radius: 8px;
-  padding: 10px 4px;
+  padding: 10px 8px;
+  margin-inline: -8px;
   text-align: left;
   flex-wrap: wrap;
 }
-.setting > svg:last-child {
+.setting > svg:last-child:not(:first-child) {
   margin-left: auto;
   color: var(--muted);
   width: 16px;
@@ -121,7 +121,7 @@
   display: none;
 }
 .appearance button {
-  flex: 1;
+  text-transform: capitalize;
   gap: 6px;
   min-height: 44px;
 }

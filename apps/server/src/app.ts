@@ -18,10 +18,13 @@ export function application(
   const app = express()
   const secure = origin.startsWith("https://")
   if (
+    !URL.canParse(origin) ||
     new URL(origin).origin !== origin ||
     (!secure && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin))
   )
-    throw Error("Invalid public origin")
+    throw Error(
+      "CARDSTACK_ORIGIN must be an https:// address, or http://localhost for this computer only, with no path or trailing slash.",
+    )
   if (proxy) app.set("trust proxy", proxy)
   app.disable("x-powered-by")
   app.use(
@@ -51,7 +54,12 @@ export function application(
     )
       throw new Problem(422, "Unexpected query parameter.")
     if (!["GET", "HEAD"].includes(req.method)) {
-      check(req.get("origin") === origin, "Invalid origin.", 403, "origin")
+      check(
+        req.get("origin") === origin,
+        "Open CardStack at " + origin + ", or set CARDSTACK_ORIGIN to the address you are using.",
+        403,
+        "origin",
+      )
       check(req.is("application/json"), "Expected JSON.", 415)
     }
     next()

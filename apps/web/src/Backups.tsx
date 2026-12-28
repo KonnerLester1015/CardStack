@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { api, Form, Field, data } from "./ui"
+import { api, Form, Field, Restricted, data } from "./ui"
 import { money } from "../../../packages/shared/money"
 import { clearCache } from "./offline"
 type Preview = {
@@ -18,7 +18,7 @@ export function Backups() {
     <section className="panel stack">
       <div className="row between">
         <h2>Data management</h2>
-        <small>Admin only</small>
+        <Restricted />
       </div>
       <p>
         Keep downloads private. They contain card details, notes and history. Local sign-ins are

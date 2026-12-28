@@ -15,6 +15,10 @@ COPY tsconfig*.json vite.config.ts ./
 RUN npm run build
 
 FROM base AS runtime
+LABEL org.opencontainers.image.title="CardStack" \
+  org.opencontainers.image.description="Every gift card. One place. A private, self-hosted household inventory." \
+  org.opencontainers.image.source="https://github.com/KonnerLester1015/CardStack" \
+  org.opencontainers.image.licenses="MIT"
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=8080 DATA_DIR=/app/data
 COPY --from=production /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
@@ -24,5 +28,5 @@ COPY docs/licenses.txt ./docs/licenses.txt
 RUN mkdir -m 700 data && chown node:node data
 USER node
 EXPOSE 8080
-HEALTHCHECK --interval=30s --timeout=5s --start-period=5s --retries=3 CMD ["node","-e","fetch('http://127.0.0.1:8080/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --start-interval=2s --retries=3 CMD ["node","-e","fetch('http://127.0.0.1:'+process.env.PORT+'/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
 CMD ["node","dist/apps/server/src/main.js"]

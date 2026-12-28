@@ -1,6 +1,6 @@
 import { Choice } from "./Choice"
 import { useEffect, useId, useRef, useState, type ReactNode, type ComponentProps } from "react"
-import { X } from "lucide-react"
+import { LockKeyhole, X } from "lucide-react"
 import { currencies } from "../../../packages/shared/money"
 export class Failure extends Error {
   constructor(
@@ -35,12 +35,22 @@ export const message = (e: unknown) =>
       : e instanceof Error
         ? e.message
         : "Operation failed."
+// Calendar dates (YYYY-MM-DD) are local days; timestamps are instants.
+export const day = (value: string) =>
+  new Date(value.length === 10 ? value + "T00:00" : value).toLocaleDateString(undefined, {
+    dateStyle: "medium",
+  })
+export function expiry(date: string) {
+  const days = (new Date(date + "T23:59:59").getTime() - Date.now()) / 86400000
+  return days < 0 ? "expired" : days <= 30 ? "soon" : "later"
+}
 export const data = (f: FormData, key: string) => String(f.get(key) ?? "")
 export type Task = (f: FormData) => Promise<unknown>
 export function Form({
   children,
   submit,
   onSave,
+  onInvalid,
   danger = false,
   secondary = false,
   cancel,
@@ -48,6 +58,8 @@ export function Form({
   children: ReactNode
   submit: string
   onSave: Task
+  // Runs when native validation stops the save, for checks the browser cannot make.
+  onInvalid?: () => void
   danger?: boolean
   cancel?: () => void
   secondary?: boolean
@@ -64,6 +76,7 @@ export function Form({
         const form = e.currentTarget
         setError("")
         if (!form.checkValidity()) {
+          onInvalid?.()
           const first = form.querySelector<HTMLElement>(
             "input:invalid, select:invalid, textarea:invalid",
           )
@@ -94,7 +107,7 @@ export function Form({
           {busy ? "Working…" : submit}
         </button>
         {cancel && (
-          <button className="outline" type="button" disabled={busy} onClick={cancel}>
+          <button className="secondary" type="button" disabled={busy} onClick={cancel}>
             Cancel
           </button>
         )}
@@ -193,7 +206,7 @@ export function Modal({
         close()
       }}
     >
-      <div className="row between mb-5">
+      <div className="row between modal-head">
         <h2>{title}</h2>
         <button className="icon" aria-label="Close" onClick={close}>
           <X />
@@ -201,6 +214,13 @@ export function Modal({
       </div>
       {children}
     </dialog>
+  )
+}
+export function Restricted() {
+  return (
+    <small className="restricted row">
+      <LockKeyhole /> Admin only
+    </small>
   )
 }
 export function Brand() {

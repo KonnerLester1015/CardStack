@@ -7,7 +7,7 @@ import {
   type Household,
 } from "../../../packages/shared/schema"
 import { decimal, money, parseMoney } from "../../../packages/shared/money"
-import { api, data, Form, Field, Modal } from "./ui"
+import { api, data, day, expiry, Form, Field, Modal } from "./ui"
 
 import { Feed } from "./Activity"
 import { owner } from "./Collection"
@@ -19,8 +19,7 @@ const titles = {
 }
 type Kind = keyof typeof titles
 function expiration(date: string) {
-  const days = (new Date(date + "T23:59:59").getTime() - Date.now()) / 86400000
-  return date + (days < 0 ? " · Expiration date passed" : days <= 30 ? " · Expiring soon" : "")
+  return day(date) + { expired: " · Expired", soon: " · Expiring soon", later: "" }[expiry(date)]
 }
 export function Detail({
   h,
@@ -138,14 +137,12 @@ export function Detail({
     type: c.type === "digital" ? "Digital" : "Physical",
     original: c.original !== null ? money(c.original, currency) : null,
     location: c.location,
-    acquired: c.acquired,
+    acquired: c.acquired && day(c.acquired),
     expires: c.expires && expiration(c.expires),
     notes: c.notes,
     added:
-      new Date(c.createdAt).toLocaleDateString() +
-      " · " +
-      (h.people.find((p) => p.id === c.creatorId)?.name ?? "Imported"),
-    updated: new Date(c.updatedAt).toLocaleDateString(),
+      day(c.createdAt) + " · " + (h.people.find((p) => p.id === c.creatorId)?.name ?? "Imported"),
+    updated: day(c.updatedAt),
   }
   const shown = (Object.keys(details) as CardProperty[]).filter(
     (key) => details[key] && !hidden.includes(key),
@@ -159,7 +156,7 @@ export function Detail({
             <small>{c.lastFour ? "•••• " + c.lastFour : "Gift card"}</small>
             <h1>{money(c.balance, currency)}</h1>
           </div>
-          <button className="outline" onClick={edit}>
+          <button className="secondary" onClick={edit}>
             <Pencil />
             Edit
           </button>
@@ -171,7 +168,7 @@ export function Detail({
               {titles.purchase}
             </button>
           )}
-          <button className="outline" onClick={() => open("adjust")}>
+          <button className="secondary" onClick={() => open("adjust")}>
             <Scale />
             {titles.adjust}
           </button>
@@ -184,7 +181,7 @@ export function Detail({
         {shown.length > 0 && (
           <dl>
             {shown.map((key) => (
-              <div key={key} className="row between py-1">
+              <div key={key} className="row between fact">
                 <dt className="muted">{cardProperties[key]}</dt>
                 <dd className="text-right whitespace-pre-wrap wrap-anywhere">{details[key]}</dd>
               </div>

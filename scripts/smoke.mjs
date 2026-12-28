@@ -13,12 +13,11 @@ const origin = "http://localhost:8080"
 for (const arch of process.argv.slice(2)) {
   assert.ok(["amd64", "arm64"].includes(arch))
   const name = "cardstack-test-" + randomUUID()
-  const secret = randomUUID(),
-    password = randomUUID()
+  const password = randomUUID()
   const vol = docker("volume", "create", name)
   assert.equal(vol, name)
   let running = false
-  function start(initial) {
+  function start() {
     const args = [
       "run",
       "-d",
@@ -32,12 +31,7 @@ for (const arch of process.argv.slice(2)) {
       "127.0.0.1::8080",
       "-v",
       vol + ":/app/data",
-      "-e",
-      "CARDSTACK_DEV_HTTP=true",
-      "-e",
-      "CARDSTACK_ORIGIN=" + origin,
     ]
-    if (initial) args.push("-e", "CARDSTACK_SETUP_SECRET=" + secret)
     docker(...args, image)
     running = true
   }
@@ -61,7 +55,7 @@ for (const arch of process.argv.slice(2)) {
     throw Error("Readiness failed")
   }
   try {
-    start(true)
+    start()
     let url = await ready(),
       cookie = ""
     const api = async (path, body) => {
@@ -76,6 +70,7 @@ for (const arch of process.argv.slice(2)) {
     }
     assert.notEqual(docker("exec", name, "id", "-u"), "0")
     assert.equal((await api("/setup/status")).initialized, false)
+    const secret = docker("logs", name).match(/setup secret: (\S+)/)[1]
     await api("/setup", { secret, username: "smoke", password, currency: "USD" })
     await api("/retailers/assets", {
       image: readFileSync("apps/web/public/icon-180.png").toString("base64"),
@@ -94,8 +89,9 @@ for (const arch of process.argv.slice(2)) {
       ownerId: null,
     })
     stop()
-    start(false)
+    start()
     url = await ready()
+    assert.doesNotMatch(docker("logs", name), /setup secret/)
     assert.equal((await api("/dashboard")).balance, 345)
     assert.equal((await api("/setup/status")).initialized, true)
     assert.equal((await api("/backups/export")).cards[0].lastFour, "0020")
@@ -119,7 +115,7 @@ for (const arch of process.argv.slice(2)) {
       ],
       { input: temporary + "\n", timeout: 60000 },
     )
-    start(false)
+    start()
     url = await ready()
     assert.equal(
       (await globalThis.fetch(url + "/api/v1/auth/me", { headers: { cookie } })).status,

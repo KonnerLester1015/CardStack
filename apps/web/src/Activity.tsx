@@ -81,7 +81,8 @@ export function Feed({
   const [q, set] = useState<Record<string, string>>({}),
     [page, move] = useState(1)
   const [result, load] = useState<{ events: Activity[]; more: boolean }>(),
-    [error, fail] = useState("")
+    [error, fail] = useState(""),
+    [busy, wait] = useState(true)
   useEffect(() => {
     let live = true
     const params = new URLSearchParams({ page: String(page), limit: recent ? "5" : "25" })
@@ -95,13 +96,16 @@ export function Feed({
       } else params.set(k, v)
     }
     fail("")
-    load(undefined)
+    wait(true)
     api<{ events: Activity[]; more: boolean }>("/activity?" + params)
       .then((r) => {
         if (live) load(r)
       })
       .catch((e) => {
         if (live) fail(message(e))
+      })
+      .finally(() => {
+        if (live) wait(false)
       })
     return () => {
       live = false
@@ -116,7 +120,7 @@ export function Feed({
     },
   })
   return (
-    <div>
+    <div className="feed" aria-busy={busy}>
       {!recent && !card && (
         <details>
           <summary>Filter activity</summary>
@@ -183,7 +187,9 @@ export function Feed({
         </details>
       )}
       {error ? (
-        <p role="alert">{error}</p>
+        <div role="alert" className="error">
+          {error}
+        </div>
       ) : !result ? (
         <div className="skeleton" role="status" aria-label="Loading activity" />
       ) : !result.events.length ? (
@@ -205,7 +211,7 @@ export function Feed({
                 <strong>{card ? names[e.kind] : e.retailerName}</strong>
                 <small>
                   {!card && names[e.kind] + " · "}
-                  {e.actorName} <LocalTime value={e.occurredAt} />
+                  {e.actorName} · <LocalTime value={e.occurredAt} />
                 </small>
                 {!recent && e.note && <small>{e.note}</small>}
               </div>
@@ -227,12 +233,20 @@ export function Feed({
         })
       )}
       {!recent && (page > 1 || result?.more) && (
-        <div className="row between">
-          <button disabled={page === 1} onClick={() => move(page - 1)}>
+        <div className="row between pager">
+          <button
+            className="secondary"
+            disabled={busy || page === 1}
+            onClick={() => move(page - 1)}
+          >
             Previous
           </button>
-          {page}
-          <button disabled={!result?.more} onClick={() => move(page + 1)}>
+          <small>Page {page}</small>
+          <button
+            className="secondary"
+            disabled={busy || !result?.more}
+            onClick={() => move(page + 1)}
+          >
             Next
           </button>
         </div>

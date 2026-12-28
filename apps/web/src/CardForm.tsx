@@ -30,6 +30,7 @@ export function CardForm({
   return (
     <Modal title={c ? "Edit gift card" : "Add gift card"} close={close}>
       <Form
+        onInvalid={() => warn(!selected)}
         submit={c ? "Save changes" : "Save gift card"}
         onSave={async (f) => {
           warn(!selected)
@@ -77,7 +78,7 @@ export function CardForm({
           create={() => show(true)}
         />
         {missing && !selected && (
-          <small className="error" role="alert">
+          <small className="field-error after error" role="alert">
             Choose a retailer first.
           </small>
         )}
@@ -100,7 +101,7 @@ export function CardForm({
                 <button
                   key={value}
                   type="button"
-                  className="outline"
+                  className="secondary"
                   onClick={() => {
                     setBalance(String(value))
                     explain("")
@@ -113,7 +114,7 @@ export function CardForm({
           </div>
         )}
         {invalid && (
-          <small className="error" role="alert">
+          <small className="field-error after error" role="alert">
             {invalid}
           </small>
         )}

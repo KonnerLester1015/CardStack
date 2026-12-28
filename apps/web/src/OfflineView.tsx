@@ -132,23 +132,28 @@ export function OfflineView({ snapshot, boot }: { snapshot: Snapshot; boot: () =
     return () => clearTimeout(timer)
   }, [snapshot, boot])
   return (
-    <main className="layout stack shell">
+    <main className="layout stack shell offline">
       <Brand />
-      <div className="panel" role="status">
+      <div className="panel stack" role="status">
         <h2>Offline · Read only</h2>
         <p>
           Balances may be stale. Last synced {new Date(snapshot.at).toLocaleString()}. Connect to
           make changes.
         </p>
-        <button onClick={boot}>Reconnect</button>
-        <button
-          onClick={async () => {
-            await clearCache()
-            boot()
-          }}
-        >
-          Clear offline data
-        </button>
+        <div className="row flex-wrap">
+          <button className="primary" onClick={boot}>
+            Reconnect
+          </button>
+          <button
+            className="secondary"
+            onClick={async () => {
+              await clearCache()
+              boot()
+            }}
+          >
+            Clear offline data
+          </button>
+        </div>
       </div>
       <Collection
         h={expand(snapshot)}

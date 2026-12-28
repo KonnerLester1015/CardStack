@@ -20,6 +20,7 @@
   font-variant-numeric: tabular-nums;
   --green: #047857;
   --danger: #b4233e;
+  --warn: #a14a06;
 }
 :root:is([data-accent="green"], [data-accent="orange"]) {
   --button: color-mix(in srgb, var(--primary), black 23%);
@@ -37,6 +38,7 @@
   --soft: color-mix(in srgb, var(--primary) 20%, var(--paper));
   --green: #34d399;
   --danger: #fda4af;
+  --warn: #fbbf24;
 }
 body {
   background: var(--bg);
@@ -172,4 +174,11 @@ svg.donut {
   display: block;
   margin-top: 4px;
   font-size: 0.875rem;
+}
+/* An error that follows its field as a sibling sits as close as one inside it. */
+.after {
+  margin-top: -8px;
+}
+.field-error.after {
+  font-weight: 550;
 }

@@ -5,7 +5,7 @@ import { OfflineView } from "./OfflineView"
 import { cache, clearCache, type Snapshot } from "./offline"
 import { Home } from "./Home"
 import { Access, Password } from "./Accounts"
-import { api, message, Failure } from "./ui"
+import { api, message, Brand, Failure } from "./ui"
 export function App() {
   const [session, set] = useState<Session>(),
     [mode, show] = useState("loading"),
@@ -97,9 +97,14 @@ export function App() {
   if (mode === "error")
     return (
       <div className="center">
-        <div className="panel">
-          <p role="alert">{error}</p>
-          <button onClick={boot}>Retry</button>
+        <div className="panel stack auth">
+          <Brand />
+          <div role="alert" className="error">
+            {error}
+          </div>
+          <button className="primary" onClick={boot}>
+            Retry
+          </button>
         </div>
       </div>
     )
@@ -118,7 +123,9 @@ export function App() {
         <div className="panel stack auth">
           <h1>Change temporary password</h1>
           <Password done={done} />
-          <button onClick={logout}>Sign out</button>
+          <button className="secondary" onClick={logout}>
+            Sign out
+          </button>
         </div>
       </div>
     )

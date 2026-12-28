@@ -186,7 +186,7 @@ export function Home({ session, done, logout }: Props) {
             <Avatar session={session} />
             <span className="text-left grow min-w-0">
               <strong>{user.displayName || user.name}</strong>
-              <small className="block">{roleName(session)}</small>
+              <small className="block">{roleName(user)}</small>
             </span>
             <ChevronsUpDown />
           </button>
@@ -209,7 +209,15 @@ export function Home({ session, done, logout }: Props) {
           )}
         </header>
         {status && (
-          <div className="notice" role="status">
+          <div
+            className="notice"
+            role="status"
+            // The top layer keeps confirmations visible above an open dialog.
+            popover="manual"
+            ref={(el) => {
+              if (el && !el.matches(":popover-open")) el.showPopover()
+            }}
+          >
             {status}
           </div>
         )}
@@ -226,6 +234,7 @@ export function Home({ session, done, logout }: Props) {
                 <Dashboard
                   h={h}
                   currency={currency}
+                  add={add}
                   open={(id, shop) => navigate("Collection", id, shop)}
                 />
                 <section className="panel">

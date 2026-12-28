@@ -13,6 +13,8 @@ import {
   Gamepad2,
   Tag,
   Plus,
+  Search,
+  ChevronRight,
 } from "lucide-react"
 import type { Category, Household, Retailer } from "../../../packages/shared/schema"
 import { Field, Modal, Form, api, data } from "./ui"
@@ -206,32 +208,43 @@ export function Directory({ h, refresh, close, admin }: { admin: boolean } & Pro
     [cat, pick] = useState<Category | null>(),
     [search, filter] = useState("")
   return (
-    <Modal title="Retailers & categories" close={close}>
+    <Modal title={admin ? "Retailers & categories" : "Retailers"} close={close}>
       <div className="stack">
         {admin && (
           <details>
             <summary>Manage categories</summary>
-            {h.categories.map((c) => (
-              <button key={c.id} className="row w-full justify-start" onClick={() => pick(c)}>
-                {c.sortOrder} · {c.name}
+            <div className="stack rows">
+              {h.categories.map((c) => {
+                const Icon = icons[c.icon]
+                return (
+                  <button key={c.id} className="setting" onClick={() => pick(c)}>
+                    <Icon />
+                    {c.name}
+                    <ChevronRight />
+                  </button>
+                )
+              })}
+              <button className="secondary" onClick={() => pick(null)}>
+                <Plus />
+                New category
               </button>
-            ))}
-            <button onClick={() => pick(null)}>
-              <Plus />
-              Category
-            </button>
+            </div>
           </details>
         )}
         <button className="primary" onClick={() => choose(null)}>
           <Plus />
           New retailer
         </button>
-        <input
-          aria-label="Find retailer"
-          placeholder="Find retailer"
-          value={search}
-          onChange={(e) => filter(e.target.value)}
-        />
+        <div className="search">
+          <Search />
+          <input
+            type="search"
+            aria-label="Find retailer"
+            placeholder="Find retailer"
+            value={search}
+            onChange={(e) => filter(e.target.value)}
+          />
+        </div>
         {!h.retailers.some((r) => r.name.toLowerCase().includes(search.toLowerCase())) && (
           <p role="status">No matching retailers. Try another name or create a retailer.</p>
         )}
@@ -243,7 +256,15 @@ export function Directory({ h, refresh, close, admin }: { admin: boolean } & Pro
               <strong className="grow">
                 {item.name} {item.disabledAt ? "(Retired)" : ""}
               </strong>
-              {admin && <button onClick={() => choose(item)}>Edit</button>}
+              {admin && (
+                <button
+                  className="link"
+                  aria-label={"Edit " + item.name}
+                  onClick={() => choose(item)}
+                >
+                  Edit
+                </button>
+              )}
             </div>
           ))}
       </div>

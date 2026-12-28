@@ -239,9 +239,6 @@ nav button[aria-current] {
   min-width: 0;
   border-radius: 16px;
 }
-.groups summary::-webkit-details-marker {
-  display: none;
-}
 .groups [open] summary > svg {
   transform: rotate(90deg);
 }
@@ -268,7 +265,6 @@ nav button[aria-current] {
   background: var(--line);
 }
 .switch button {
-  text-transform: capitalize;
   font-size: 13px;
   padding: 6px 10px;
   min-height: 44px;
@@ -291,9 +287,28 @@ nav button[aria-current] {
 .search input[type="search"] {
   padding-left: 40px;
 }
-.outline {
-  background: var(--paper);
-  border: 1px solid var(--control);
+.switch[role="group"] button:not(.icon) {
+  flex: 1;
+}
+.chip {
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 6px 12px;
+  font-size: 14px;
+}
+.chip svg {
+  width: 16px;
+}
+.soon {
+  color: var(--warn);
+}
+.filters > .link {
+  place-self: end start;
+  padding-inline: 0;
+}
+/* Offline mode has no sidebar to clear. */
+.layout.offline {
+  padding-inline: max(env(safe-area-inset-left), var(--pad));
 }
 .filters {
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -539,6 +554,16 @@ nav button[aria-current] {
 .cardline {
   border-top: 1px solid var(--line);
   gap: 0;
+}
+/* Rounded ends keep hover fills inside the panel; the gutter keeps balances aligned. */
+.groups [open] > summary {
+  border-radius: 15px 15px 0 0;
+}
+.cardline:last-child .cardrow {
+  border-bottom-left-radius: 15px;
+}
+.groups details:has(.quick) .cardline:not(:has(.quick)) {
+  padding-right: 49px;
 }
 .quick {
   color: var(--accent);

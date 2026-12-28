@@ -1,4 +1,5 @@
 import { Choice } from "./Choice"
+import { roleName } from "./Settings"
 import { useEffect, useState } from "react"
 import { api, Brand, Field, Form, Modal, Currency, data, message } from "./ui"
 import type { Session, User } from "../../../packages/shared/schema"
@@ -58,7 +59,13 @@ export function Access({ setup, done }: { setup: boolean; done: (s: Session) => 
               required
               type="password"
               autoComplete="off"
+              aria-describedby="secret-hint"
             />
+          )}
+          {setup && (
+            <small id="secret-hint" className="after">
+              Printed in the container log when CardStack starts.
+            </small>
           )}
           <Field
             label="Username"
@@ -126,18 +133,24 @@ export function Accounts({
   return (
     <Modal title="Household accounts" close={close}>
       <div className="stack">
-        {error && <p role="alert">{error}</p>}
-        {users.map((u) => (
-          <details key={u.id}>
-            <summary>
-              {u.displayName ? u.displayName + " (@" + u.name + ")" : u.name} · {u.role}
-              {u.disabledAt ? " · Disabled" : ""}
-            </summary>
-            {u.id === self ? (
-              <p>Your active account</p>
-            ) : (
+        {error && (
+          <div role="alert" className="error">
+            {error}
+          </div>
+        )}
+        {users.map((u) =>
+          u.id === self ? (
+            <div key={u.id}>
+              <Member u={u} note="You" />
+            </div>
+          ) : (
+            <details key={u.id}>
+              <summary>
+                <Member u={u} note={u.disabledAt ? "Disabled" : ""} />
+              </summary>
               <div className="stack">
                 <Form
+                  secondary
                   submit="Save access"
                   onSave={(f) =>
                     update(
@@ -155,6 +168,7 @@ export function Accounts({
                 </Form>
                 <Form
                   key={rev}
+                  secondary
                   submit="Reset temporary password"
                   onSave={async (f) => {
                     await update("/" + u.id + "/reset-password", Object.fromEntries(f))
@@ -165,9 +179,9 @@ export function Accounts({
                   <small>Signs out all of their devices.</small>
                 </Form>
               </div>
-            )}
-          </details>
-        ))}
+            </details>
+          ),
+        )}
         <h3>Add member</h3>
         <Form
           key={rev}
@@ -189,13 +203,23 @@ export function Accounts({
     </Modal>
   )
 }
+function Member({ u, note }: { u: User; note: string }) {
+  return (
+    <span>
+      {u.displayName || u.name}
+      <small className="block">
+        {["@" + u.name, roleName(u), note].filter(Boolean).join(" · ")}
+      </small>
+    </span>
+  )
+}
 function Roles({ role }: { role: string }) {
   return (
     <label>
       Role
       <Choice label="Role" name="role" defaultValue={role}>
         <option value="user">Standard user</option>
-        <option value="admin">Admin</option>
+        <option value="admin">Administrator</option>
       </Choice>
     </label>
   )

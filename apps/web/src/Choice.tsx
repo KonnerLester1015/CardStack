@@ -142,7 +142,7 @@ export function Choice({
         }}
       >
         {selected?.icon}
-        <span>
+        <span className={selected ? undefined : "muted"}>
           {selected?.text ?? placeholder}
           {selected?.detail && <small>{selected.detail}</small>}
         </span>

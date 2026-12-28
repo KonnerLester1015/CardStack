@@ -7,9 +7,8 @@ services:
     volumes:
       - cardstack_data:/app/data
     environment:
-      TZ: ${TZ:-America/Indiana/Indianapolis}
-      CARDSTACK_ORIGIN: ${CARDSTACK_ORIGIN:-https://localhost}
-      CARDSTACK_DEV_HTTP: ${CARDSTACK_DEV_HTTP:-false}
+      # The exact address you open in the browser.
+      CARDSTACK_ORIGIN: ${CARDSTACK_ORIGIN:-http://localhost:8080}
       CARDSTACK_SETUP_SECRET: ${CARDSTACK_SETUP_SECRET:-}
       CARDSTACK_TRUST_PROXY: ${CARDSTACK_TRUST_PROXY:-}
       CARDSTACK_ICON_DAYS: ${CARDSTACK_ICON_DAYS:-30}

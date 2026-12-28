@@ -10,7 +10,6 @@ import {
   Moon,
   Monitor,
   ChevronRight,
-  LockKeyhole,
   Pencil,
 } from "lucide-react"
 import {
@@ -18,15 +17,15 @@ import {
   cardProperties,
   type CardProperty,
   type Session,
+  type User,
   type Prefs,
   type Household,
 } from "../../../packages/shared/schema"
-import { Modal, Form, Field, api, data } from "./ui"
+import { Modal, Form, Field, Restricted, api, data } from "./ui"
 import { Device } from "./OfflineView"
 import type { Snapshot } from "./offline"
 import { Backups } from "./Backups"
-export const roleName = (s: Session) =>
-  s.user.role === "admin" ? "Administrator" : "Standard user"
+export const roleName = (user: User) => (user.role === "admin" ? "Administrator" : "Standard user")
 export function Avatar({ session: { user } }: { session: Session }) {
   const parts = (user.displayName || user.name).split(/[\s_.-]+/).filter(Boolean)
   return (
@@ -36,13 +35,6 @@ export function Avatar({ session: { user } }: { session: Session }) {
         : (parts[0] ?? user.name).slice(0, 2)
       ).toUpperCase()}
     </span>
-  )
-}
-function Restricted() {
-  return (
-    <small className="restricted row">
-      <LockKeyhole /> Admin only
-    </small>
   )
 }
 type Props = {
@@ -77,7 +69,7 @@ export function SettingsPanel({
           <div className="grow min-w-0 wrap-anywhere">
             <strong>{user.displayName || user.name}</strong>
             <small className="block">
-              @{user.name} · {roleName(session)}
+              @{user.name} · {roleName(user)}
             </small>
           </div>
           <button className="icon" aria-label="Edit display name" onClick={() => edit(true)}>
@@ -205,7 +197,7 @@ export function SettingsPanel({
         )}
       </section>
       {admin && <Backups />}
-      <section className="panel">
+      <section className="panel stack">
         <h2>Session</h2>
         <button className="setting error" onClick={logout}>
           <LogOut />

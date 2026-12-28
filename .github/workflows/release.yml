@@ -32,4 +32,4 @@ jobs:
         run: |
           image=ghcr.io/konnerlester1015/cardstack
           echo "$TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
-          docker buildx build --platform linux/amd64,linux/arm64 --push -t "$image:${GITHUB_REF_NAME#v}" -t "$image:latest" .
+          docker buildx build --platform linux/amd64,linux/arm64 --push --label "org.opencontainers.image.version=${GITHUB_REF_NAME#v}" -t "$image:${GITHUB_REF_NAME#v}" -t "$image:latest" .

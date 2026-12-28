@@ -1,5 +1,5 @@
 import { Choice } from "./Choice"
-import { useState } from "react"
+import { useState, type ReactNode } from "react"
 import {
   ChartPie,
   ChartBar,
@@ -11,8 +11,8 @@ import {
   SlidersHorizontal,
   WalletCards,
   Store,
-  ArrowUpRight,
   Inbox,
+  X,
 } from "lucide-react"
 import {
   defaults,
@@ -25,13 +25,15 @@ import {
 import { select, totals } from "../../../packages/shared/collection"
 import { money } from "../../../packages/shared/money"
 import { icons, Mark } from "./Directory"
+import { day, expiry } from "./ui"
 export const owner = (h: Household, id: string | null) =>
   h.people.find((p) => p.id === id)?.name ?? "Shared"
-export function Empty({ children }: { children: string }) {
+export function Empty({ children, action }: { children: string; action?: ReactNode }) {
   return (
     <div className="empty">
       <Inbox />
       <p>{children}</p>
+      {action}
     </div>
   )
 }
@@ -39,9 +41,11 @@ export function Dashboard({
   h,
   currency,
   open,
+  add,
 }: {
   h: Household
   currency: string
+  add: () => void
   open: (id: string, shop?: string) => void
 }) {
   const { balance, count, retailers, categories } = totals(h)
@@ -72,7 +76,7 @@ export function Dashboard({
           </i>
         </div>
         <div className="relative">
-          <div className="row text-sm">Total Available Balance</div>
+          <div className="row text-sm">Total available balance</div>
           <div className="amount">{money(balance, currency)}</div>
           <div className="row flex-wrap text-sm">
             <WalletCards />
@@ -88,7 +92,7 @@ export function Dashboard({
           <div className="row between">
             <h2>Your retailers</h2>
             <button className="link" onClick={() => open("")}>
-              Collection <ArrowUpRight />
+              Collection <ChevronRight />
             </button>
           </div>
           <div className="retailer-strip">
@@ -110,7 +114,7 @@ export function Dashboard({
           <h2>By category</h2>
           {balance > 0 && (
             <button
-              className="icon outline chart-toggle"
+              className="icon secondary chart-toggle"
               aria-label="Donut chart"
               aria-pressed={donut}
               onClick={() => showDonut(!donut)}
@@ -173,7 +177,15 @@ export function Dashboard({
             )
           })
         ) : (
-          <Empty>Add a gift card to start tracking balances.</Empty>
+          <Empty
+            action={
+              <button className="secondary" onClick={add}>
+                Add your first card
+              </button>
+            }
+          >
+            Add a gift card to start tracking balances.
+          </Empty>
         )}
       </section>
     </>
@@ -228,7 +240,7 @@ export function Collection({
           />
         </div>
         <button
-          className="outline icon"
+          className="secondary icon"
           aria-label="Filters"
           aria-expanded={show}
           onClick={() => toggle(!show)}
@@ -237,30 +249,11 @@ export function Collection({
         </button>
       </div>
       {shop && (
-        <button className="link self-start" onClick={() => restrict("")}>
-          {h.retailers.find((r) => r.id === shop)?.name} ×
+        <button className="secondary chip" title="Show all retailers" onClick={() => restrict("")}>
+          {h.retailers.find((r) => r.id === shop)?.name}
+          <X />
         </button>
       )}
-      <div className="row between flex-wrap">
-        <div className="switch">
-          <button
-            className="icon"
-            aria-label="Grid"
-            aria-pressed={prefs.view === "grid"}
-            onClick={() => save({ view: "grid" })}
-          >
-            <LayoutGrid />
-          </button>
-          <button
-            className="icon"
-            aria-label="List"
-            aria-pressed={prefs.view === "list"}
-            onClick={() => save({ view: "list" })}
-          >
-            <List />
-          </button>
-        </div>
-      </div>
       {show && (
         <div className="panel filters">
           <label>
@@ -338,10 +331,28 @@ export function Collection({
           )}
         </small>
         {filtered && (
-          <button className="link" onClick={clear}>
+          <button className="link ml-auto" onClick={clear}>
             Reset filters
           </button>
         )}
+        <div className="switch" role="group" aria-label="Layout">
+          <button
+            className="icon"
+            aria-label="Grid"
+            aria-pressed={prefs.view === "grid"}
+            onClick={() => save({ view: "grid" })}
+          >
+            <LayoutGrid />
+          </button>
+          <button
+            className="icon"
+            aria-label="List"
+            aria-pressed={prefs.view === "list"}
+            onClick={() => save({ view: "list" })}
+          >
+            <List />
+          </button>
+        </div>
       </div>
       <div className={"groups " + prefs.view}>
         {groups.map(({ retailer: r, cards, balance }) => (
@@ -358,48 +369,49 @@ export function Collection({
               <strong>{money(balance, currency)}</strong>
               <ChevronRight />
             </summary>
-            {cards.map((c) => (
-              <div className="cardline row" key={c.id}>
-                <button className="cardrow" disabled={offline} onClick={() => detail(c)}>
-                  <span className="grow min-w-0">
-                    {c.lastFour ? "•••• " + c.lastFour : "Gift card"}
-                    <small>
-                      {[
-                        visible("owner") && owner(h, c.ownerId),
-                        visible("type") && c.type !== "unspecified" && c.type,
-                        visible("location") && c.location,
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </small>
-                    {c.expires && visible("expires") && (
-                      <small
-                        className={
-                          new Date(c.expires + "T23:59:59").getTime() < Date.now() ? "error" : ""
-                        }
-                      >
-                        {new Date(c.expires + "T23:59:59").getTime() < Date.now()
-                          ? "Expired"
-                          : "Expires"}{" "}
-                        {c.expires}
+            {/* Spent cards sink below the ones that can still be used. */}
+            {[...cards]
+              .sort((a, b) => +!a.balance - +!b.balance)
+              .map((c) => (
+                <div className="cardline row" key={c.id}>
+                  <button className="cardrow" disabled={offline} onClick={() => detail(c)}>
+                    <span className="grow min-w-0">
+                      {c.lastFour ? "•••• " + c.lastFour : "Gift card"}
+                      <small>
+                        {[
+                          visible("owner") && owner(h, c.ownerId),
+                          visible("type") &&
+                            { unspecified: "", physical: "Physical", digital: "Digital" }[c.type],
+                          visible("location") && c.location,
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
                       </small>
-                    )}
-                  </span>
-                  <strong>{money(c.balance, currency)}</strong>
-                  {!offline && <ChevronRight />}
-                </button>
-                {!offline && c.balance > 0 && (
-                  <button
-                    className="icon quick"
-                    aria-label={"Record purchase for " + r.name + " " + (c.lastFour ?? "")}
-                    title="Record purchase"
-                    onClick={() => detail(c, true)}
-                  >
-                    <Receipt />
+                      {c.expires && visible("expires") && (
+                        <small
+                          className={
+                            { expired: "error", soon: "soon", later: "" }[expiry(c.expires)]
+                          }
+                        >
+                          {expiry(c.expires) === "expired" ? "Expired" : "Expires"} {day(c.expires)}
+                        </small>
+                      )}
+                    </span>
+                    <strong>{money(c.balance, currency)}</strong>
+                    {!offline && <ChevronRight />}
                   </button>
-                )}
-              </div>
-            ))}
+                  {!offline && c.balance > 0 && (
+                    <button
+                      className="icon quick"
+                      aria-label={"Record purchase for " + r.name + " " + (c.lastFour ?? "")}
+                      title="Record purchase"
+                      onClick={() => detail(c, true)}
+                    >
+                      <Receipt />
+                    </button>
+                  )}
+                </div>
+              ))}
           </details>
         ))}
       </div>
