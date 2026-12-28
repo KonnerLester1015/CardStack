@@ -25,6 +25,8 @@ COPY --from=build /app/dist ./dist
 COPY migrations ./migrations
 COPY LICENSE THIRD_PARTY.md ./
 COPY docs/licenses.txt ./docs/licenses.txt
+# The app only needs node. Package managers add unused code that vulnerability scans flag.
+RUN rm -rf /usr/local/lib/node_modules /opt/yarn-* /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg
 RUN mkdir -m 700 data && chown node:node data
 USER node
 EXPOSE 8080
