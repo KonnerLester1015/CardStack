@@ -41,3 +41,12 @@ export function rankScore(names: string[], through: string[], search: string) {
   const direct = searchScore(names, search)
   return Number.isFinite(direct) ? direct : searchScore(through, search) + 200
 }
+// The items that match, with their scores. A typing-error match (100 and up, or 300 and up through a
+// store) is offered only when nothing matches what was actually typed.
+export function matches<T>(items: T[], score: (item: T) => number) {
+  const found = items
+    .map((item) => ({ item, score: score(item) }))
+    .filter((m) => Number.isFinite(m.score))
+  const typed = found.filter((m) => m.score % 200 < 100)
+  return typed.length ? typed : found
+}
