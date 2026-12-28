@@ -15,7 +15,7 @@ test("upgrade a version 1 installation without resetting settings", () => {
   )
   raw.close()
   const s = new Store(dir)
-  assert.equal(s.raw.pragma("user_version", { simple: true }), 6)
+  assert.equal(s.raw.pragma("user_version", { simple: true }), 11)
   assert.equal(s.one<{ currency: string }>(sql`select currency from settings`)!.currency, "JPY")
   assert.deepEqual(
     s.one(

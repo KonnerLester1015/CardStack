@@ -11,7 +11,6 @@ export const opening = (retailerId: string) => ({
   ownerId: null,
   acquired: null,
   expires: null,
-  original: null,
   location: "",
   notes: "",
   retailerId,

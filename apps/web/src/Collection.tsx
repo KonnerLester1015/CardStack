@@ -8,7 +8,7 @@ import {
   List,
   ChevronRight,
   Search,
-  SlidersHorizontal,
+  ArrowDownUp,
   WalletCards,
   Store,
   Inbox,
@@ -22,10 +22,11 @@ import {
   type Prefs,
   type CardProperty,
 } from "../../../packages/shared/schema"
-import { select, totals } from "../../../packages/shared/collection"
+import { acceptedAt, select, totals } from "../../../packages/shared/collection"
 import { money } from "../../../packages/shared/money"
 import { icons, Mark } from "./Directory"
 import { day, expiry } from "./ui"
+import { Donut } from "./Donut"
 export const owner = (h: Household, id: string | null) =>
   h.people.find((p) => p.id === id)?.name ?? "Shared"
 export function Empty({ children, action }: { children: string; action?: ReactNode }) {
@@ -49,6 +50,7 @@ export function Dashboard({
   open: (id: string, shop?: string) => void
 }) {
   const { balance, count, retailers, categories } = totals(h)
+  const unknown = h.cards.filter((c) => c.balanceUnknown).length
   const [donut, showDonut] = useState(false)
   const shops = select(h, { ...defaults, sort: "balance" })
     .filter((g) => g.balance > 0)
@@ -78,6 +80,11 @@ export function Dashboard({
         <div className="relative">
           <div className="row text-sm">Total available balance</div>
           <div className="amount">{money(balance, currency)}</div>
+          {unknown > 0 && (
+            <div className="text-sm">
+              Plus {unknown} {unknown === 1 ? "card" : "cards"} with an unknown balance
+            </div>
+          )}
           <div className="row flex-wrap text-sm">
             <WalletCards />
             {count} active {count === 1 ? "card" : "cards"}
@@ -124,30 +131,15 @@ export function Dashboard({
           )}
         </div>
         {donut && balance > 0 && (
-          <svg className="donut" viewBox="0 0 100 100" aria-hidden>
-            {list.map((cat, index) => {
-              const share = (categories[cat.id] / balance) * 100
-              const offset =
-                (list.slice(0, index).reduce((sum, item) => sum + categories[item.id], 0) /
-                  balance) *
-                100
-              return (
-                <circle
-                  key={cat.id}
-                  className={"tone" + Object.keys(icons).indexOf(cat.icon)}
-                  cx="50"
-                  cy="50"
-                  r="40"
-                  pathLength="100"
-                  fill="none"
-                  stroke="var(--tone)"
-                  strokeWidth="16"
-                  strokeDasharray={share + " " + (100 - share)}
-                  strokeDashoffset={-offset}
-                />
-              )
-            })}
-          </svg>
+          <Donut
+            currency={currency}
+            slices={list.map((cat) => ({
+              id: cat.id,
+              name: cat.name,
+              value: categories[cat.id],
+              tone: Object.keys(icons).indexOf(cat.icon),
+            }))}
+          />
         )}
         {list.length ? (
           list.map((cat) => {
@@ -211,9 +203,8 @@ export function Collection({
   offline?: boolean
 }) {
   const [f, set] = useState<Filters>({ ...defaults, sort: prefs.sort, category: focus })
-  const visible = (key: CardProperty) => !prefs.hidden.includes(key)
+  const visible = (key: CardProperty) => !h.hidden.includes(key)
   const update = (p: Partial<Filters>) => set({ ...f, ...p })
-  const [show, toggle] = useState(!!focus)
   const [shop, restrict] = useState(retailer)
   const groups = select(h, f).filter((g) => !shop || g.retailer.id === shop),
     count = groups.reduce((n, g) => n + g.cards.length, 0)
@@ -224,104 +215,78 @@ export function Collection({
   }
   return (
     <div className="stack">
-      <div className="row">
-        <div className="search grow min-w-0">
-          <Search />
-          <input
-            type="search"
-            value={f.search}
-            aria-label="Search cards"
-            placeholder="Retailer or last four"
-            maxLength={64}
-            onChange={(e) => {
-              restrict("")
-              update({ search: e.target.value })
-            }}
-          />
-        </div>
-        <button
-          className="secondary icon"
-          aria-label="Filters"
-          aria-expanded={show}
-          onClick={() => toggle(!show)}
-        >
-          <SlidersHorizontal />
-        </button>
+      <div className="search">
+        <Search />
+        <input
+          type="search"
+          value={f.search}
+          aria-label="Search cards"
+          placeholder="Retailer or last four"
+          maxLength={64}
+          onChange={(e) => {
+            restrict("")
+            update({ search: e.target.value })
+          }}
+        />
       </div>
-      {shop && (
-        <button className="secondary chip" title="Show all retailers" onClick={() => restrict("")}>
-          {h.retailers.find((r) => r.id === shop)?.name}
-          <X />
-        </button>
-      )}
-      {show && (
-        <div className="panel filters">
-          <label>
-            Category
-            <Choice
-              label="Category"
-              value={f.category}
-              onChange={(e) => update({ category: e.target.value })}
-            >
-              <option value="">All categories</option>
-              {h.categories.map((c) => (
-                <option value={c.id} key={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </Choice>
-          </label>
-          <label>
-            Owner
-            <Choice
-              label="Owner"
-              value={f.owner}
-              onChange={(e) => update({ owner: e.target.value })}
-            >
-              <option value="">Everyone</option>
-              <option value="shared">Shared</option>
-              {h.people.map((c) => (
-                <option value={c.id} key={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </Choice>
-          </label>
-          <label>
-            Type
-            <Choice
-              label="Type"
-              value={f.type}
-              onChange={(e) => update({ type: e.target.value as Filters["type"] })}
-            >
-              <option value="">All types</option>
-              <option value="physical">Physical</option>
-              <option value="digital">Digital</option>
-            </Choice>
-          </label>
-          <label>
-            Sort
-            <Choice
-              label="Sort"
-              value={f.sort}
-              onChange={(e) => {
-                const sort = e.target.value as Prefs["sort"]
-                update({ sort })
-                save({ sort })
-              }}
-            >
-              <option value="name">Name</option>
-              <option value="balance">Highest balance</option>
-              {!offline && (
-                <>
-                  <option value="added">Newest card</option>
-                  <option value="updated">Last updated</option>
-                </>
-              )}
-            </Choice>
-          </label>
-        </div>
-      )}
+      <div className="filterbar" role="group" aria-label="Filters">
+        {shop && (
+          <button
+            className="choice pill on"
+            title="Show all retailers"
+            onClick={() => restrict("")}
+          >
+            <span>{h.retailers.find((r) => r.id === shop)?.name}</span>
+            <X />
+          </button>
+        )}
+        <Choice
+          pill
+          label="Category"
+          value={f.category}
+          onChange={(e) => update({ category: e.target.value })}
+        >
+          <option value="">All categories</option>
+          {h.categories.map((c) => (
+            <option value={c.id} key={c.id}>
+              {c.name}
+            </option>
+          ))}
+        </Choice>
+        {visible("owner") && (
+          <Choice
+            pill
+            label="Owner"
+            value={f.owner}
+            onChange={(e) => update({ owner: e.target.value })}
+          >
+            <option value="">Everyone</option>
+            <option value="shared">Shared</option>
+            {h.people.map((c) => (
+              <option value={c.id} key={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </Choice>
+        )}
+        {visible("type") && (
+          <Choice
+            pill
+            label="Type"
+            value={f.type}
+            onChange={(e) => update({ type: e.target.value as Filters["type"] })}
+          >
+            <option value="">All types</option>
+            <option value="physical">Physical</option>
+            <option value="digital">Digital</option>
+          </Choice>
+        )}
+        {filtered && (
+          <button className="link" onClick={clear}>
+            Clear
+          </button>
+        )}
+      </div>
       <div className="row between">
         <small role="status">
           {count} {count === 1 ? "card" : "cards"} ·{" "}
@@ -330,96 +295,155 @@ export function Collection({
             currency,
           )}
         </small>
-        {filtered && (
-          <button className="link ml-auto" onClick={clear}>
-            Reset filters
-          </button>
-        )}
-        <div className="switch" role="group" aria-label="Layout">
-          <button
-            className="icon"
-            aria-label="Grid"
-            aria-pressed={prefs.view === "grid"}
-            onClick={() => save({ view: "grid" })}
+        <div className="row ml-auto">
+          <Choice
+            pill
+            label="Sort"
+            icon={<ArrowDownUp />}
+            value={f.sort}
+            onChange={(e) => {
+              const sort = e.target.value as Prefs["sort"]
+              update({ sort })
+              save({ sort })
+            }}
           >
-            <LayoutGrid />
-          </button>
-          <button
-            className="icon"
-            aria-label="List"
-            aria-pressed={prefs.view === "list"}
-            onClick={() => save({ view: "list" })}
-          >
-            <List />
-          </button>
+            <option value="name">Name</option>
+            <option value="balance">Highest balance</option>
+            {!offline && (
+              <>
+                <option value="added">Newest card</option>
+                <option value="updated">Last updated</option>
+              </>
+            )}
+          </Choice>
+          <div className="switch layouts" role="group" aria-label="Layout">
+            <button
+              className="icon"
+              aria-label="Grid"
+              aria-pressed={prefs.view === "grid"}
+              onClick={() => save({ view: "grid" })}
+            >
+              <LayoutGrid />
+            </button>
+            <button
+              className="icon"
+              aria-label="List"
+              aria-pressed={prefs.view === "list"}
+              onClick={() => save({ view: "list" })}
+            >
+              <List />
+            </button>
+          </div>
         </div>
       </div>
-      <div className={"groups " + prefs.view}>
-        {groups.map(({ retailer: r, cards, balance }) => (
-          <details className="panel" key={r.id} open={shop === r.id || undefined}>
-            <summary>
-              <Mark r={r} />
-              <div className="grow min-w-0">
-                <strong>{r.name}</strong>
-                <small>
-                  {h.categories.find((c) => c.id === r.categoryId)?.name} · {cards.length}{" "}
-                  {cards.length === 1 ? "card" : "cards"}
-                </small>
-              </div>
-              <strong>{money(balance, currency)}</strong>
-              <ChevronRight />
-            </summary>
-            {/* Spent cards sink below the ones that can still be used. */}
-            {[...cards]
-              .sort((a, b) => +!a.balance - +!b.balance)
-              .map((c) => (
-                <div className="cardline row" key={c.id}>
-                  <button className="cardrow" disabled={offline} onClick={() => detail(c)}>
-                    <span className="grow min-w-0">
-                      {c.lastFour ? "•••• " + c.lastFour : "Gift card"}
-                      <small>
-                        {[
-                          visible("owner") && owner(h, c.ownerId),
-                          visible("type") &&
-                            { unspecified: "", physical: "Physical", digital: "Digital" }[c.type],
-                          visible("location") && c.location,
-                        ]
-                          .filter(Boolean)
-                          .join(" · ")}
-                      </small>
-                      {c.expires && visible("expires") && (
-                        <small
-                          className={
-                            { expired: "error", soon: "soon", later: "" }[expiry(c.expires)]
-                          }
-                        >
-                          {expiry(c.expires) === "expired" ? "Expired" : "Expires"} {day(c.expires)}
-                        </small>
-                      )}
-                    </span>
-                    <strong>{money(c.balance, currency)}</strong>
-                    {!offline && <ChevronRight />}
-                  </button>
-                  {!offline && c.balance > 0 && (
-                    <button
-                      className="icon quick"
-                      aria-label={"Record purchase for " + r.name + " " + (c.lastFour ?? "")}
-                      title="Record purchase"
-                      onClick={() => detail(c, true)}
-                    >
-                      <Receipt />
-                    </button>
-                  )}
+      {/* One section per category, in the household's category order. */}
+      <div className={"sections " + prefs.view}>
+        {h.categories.map((category) => {
+          const inside = groups.filter((g) => g.retailer.categoryId === category.id)
+          const heading = "category-" + category.id
+          return (
+            inside.length > 0 && (
+              <section
+                key={category.id}
+                aria-labelledby={heading}
+                style={{ "--n": inside.length } as React.CSSProperties}
+              >
+                <h2 className="section-label" id={heading}>
+                  {category.name}
+                </h2>
+                <div className={"groups " + prefs.view}>
+                  {inside.map(({ retailer: r, cards, balance }) => (
+                    <details className="panel" key={r.id} open={shop === r.id || undefined}>
+                      <summary>
+                        <Mark r={r} />
+                        <div className="grow min-w-0">
+                          <strong>{r.name}</strong>
+                          <small>
+                            {cards.length} {cards.length === 1 ? "card" : "cards"}
+                          </small>
+                          {!!r.accepts?.length && (
+                            <small className="stores">{acceptedAt(h.retailers, r)}</small>
+                          )}
+                        </div>
+                        <strong>
+                          {cards.every((c) => c.balanceUnknown)
+                            ? "Unknown"
+                            : money(balance, currency)}
+                        </strong>
+                        <ChevronRight />
+                      </summary>
+                      {/* Spent cards sink below the ones that can still be used. */}
+                      {[...cards]
+                        .sort(
+                          (a, b) =>
+                            +!(a.balance || a.balanceUnknown) - +!(b.balance || b.balanceUnknown),
+                        )
+                        .map((c) => (
+                          <div className="cardline row" key={c.id}>
+                            <button
+                              className="cardrow"
+                              disabled={offline}
+                              onClick={() => detail(c)}
+                            >
+                              <span className="grow min-w-0">
+                                {c.lastFour ? "•••• " + c.lastFour : "Gift card"}
+                                <small>
+                                  {[
+                                    visible("owner") && owner(h, c.ownerId),
+                                    visible("type") &&
+                                      { unspecified: "", physical: "Physical", digital: "Digital" }[
+                                        c.type
+                                      ],
+                                    visible("location") && c.location,
+                                  ]
+                                    .filter(Boolean)
+                                    .join(" · ")}
+                                </small>
+                                {c.expires && visible("expires") && (
+                                  <small
+                                    className={
+                                      { expired: "error", soon: "soon", later: "" }[
+                                        expiry(c.expires)
+                                      ]
+                                    }
+                                  >
+                                    {expiry(c.expires) === "expired" ? "Expired" : "Expires"}{" "}
+                                    {day(c.expires)}
+                                  </small>
+                                )}
+                              </span>
+                              <strong>
+                                {c.balanceUnknown ? "Unknown" : money(c.balance, currency)}
+                              </strong>
+                              {!offline && <ChevronRight />}
+                            </button>
+                            {!offline && c.balance > 0 && (
+                              <button
+                                className="icon quick"
+                                aria-label={
+                                  "Record purchase for " + r.name + " " + (c.lastFour ?? "")
+                                }
+                                title="Record purchase"
+                                onClick={() => detail(c, true)}
+                              >
+                                <Receipt />
+                              </button>
+                            )}
+                          </div>
+                        ))}
+                    </details>
+                  ))}
                 </div>
-              ))}
-          </details>
-        ))}
+              </section>
+            )
+          )
+        })}
       </div>
       {!count && (
         <Empty>
           {!h.cards.length && !offline
             ? "Add a gift card to start your collection."
-            : "No cards match. Try another search or reset filters."}
+            : "No cards match."}
         </Empty>
       )}
     </div>

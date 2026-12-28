@@ -87,3 +87,15 @@
     font-size: 12px;
   }
 }
+/* Wide screens set who and when beside the title instead of leaving the middle empty. */
+@media (min-width: 1100px) {
+  .feed.panel .event > .grow {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+    align-items: center;
+    column-gap: 16px;
+  }
+  .feed.panel .event > .grow > small + small {
+    grid-column: 1 / -1;
+  }
+}

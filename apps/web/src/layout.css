@@ -4,7 +4,7 @@
     calc(104px + env(safe-area-inset-bottom)) max(env(safe-area-inset-left), var(--pad));
 }
 .shell {
-  max-width: 980px;
+  max-width: 1800px;
   margin: auto;
   gap: 20px;
   padding-top: 14px;
@@ -45,6 +45,15 @@ nav button[aria-current] {
 .link {
   padding: 6px;
   font-size: 14px;
+}
+/* The buttons drop to their own row when they would squeeze the page title. */
+header {
+  flex-wrap: wrap;
+}
+header .actions {
+  margin-left: auto;
+  flex-wrap: wrap;
+  justify-content: flex-end;
 }
 .add {
   padding: 10px;
@@ -192,6 +201,39 @@ nav button[aria-current] {
   opacity: 1;
   transition: opacity 0.15s;
 }
+/* A logo that fills the tile stands alone: a tint behind it fringes its rounded corners. */
+.mark.full {
+  background: none;
+  color: transparent;
+}
+.logo-row .mark {
+  width: 64px;
+  height: 64px;
+  font-size: 20px;
+}
+/* The file input stays focusable inside a label that looks like the other buttons. */
+label.upload {
+  flex-direction: row;
+  align-items: center;
+  position: relative;
+  cursor: pointer;
+  min-height: 44px;
+  padding: 9px 15px;
+  border-radius: 10px;
+}
+label.upload:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+label.upload input[type="file"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+}
 .bar {
   display: block;
   background: var(--line);
@@ -218,8 +260,88 @@ nav button[aria-current] {
   width: 32px;
   height: 32px;
 }
-.groups,
-.filters {
+.retailer-toolbar {
+  position: sticky;
+  top: env(safe-area-inset-top);
+  z-index: 3;
+  display: flex;
+  gap: 8px;
+  padding-block: 8px;
+  margin-block: -8px;
+  background: var(--bg);
+}
+.retailer-toolbar > button {
+  flex: none;
+  min-height: 46px;
+  min-width: 46px;
+}
+/* As many columns as the screen holds: three on a phone, more as it widens. */
+.retailer-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(104px, 100%), 1fr));
+  gap: 10px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.retailer-grid li {
+  display: grid;
+  min-width: 0;
+}
+.retailer-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  padding: 14px 8px;
+  min-width: 0;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.3;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.retailer-tile strong {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+button.retailer-tile:hover {
+  border-color: var(--accent);
+  background: var(--soft);
+}
+.retailer-tile.retired {
+  color: var(--muted);
+  border-style: dashed;
+}
+.retailer-tile.retired .mark {
+  opacity: 0.5;
+}
+@media (max-width: 540px) {
+  .retailer-toolbar > button {
+    padding: 0;
+  }
+  .retailer-toolbar > button span {
+    display: none;
+  }
+}
+@media (min-width: 690px) {
+  .retailer-grid {
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 12px;
+  }
+}
+.section-label {
+  margin: 4px 4px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.groups {
   display: grid;
   gap: 12px;
   align-items: start;
@@ -249,6 +371,12 @@ nav button[aria-current] {
 }
 .groups small {
   font-weight: 400;
+}
+.groups small.stores {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
 }
 .cardrow {
   width: 100%;
@@ -302,16 +430,9 @@ nav button[aria-current] {
 .soon {
   color: var(--warn);
 }
-.filters > .link {
-  place-self: end start;
-  padding-inline: 0;
-}
 /* Offline mode has no sidebar to clear. */
 .layout.offline {
   padding-inline: max(env(safe-area-inset-left), var(--pad));
-}
-.filters {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 @media (max-width: 540px) {
   .art {
@@ -332,16 +453,6 @@ nav button[aria-current] {
     gap: 7px;
     font-size: 14px;
   }
-  .grid.groups summary {
-    flex-wrap: wrap;
-  }
-  .grid.groups summary > div {
-    width: calc(100% - 70px);
-  }
-  .grid.groups summary > strong {
-    font-size: 22px;
-    flex-grow: 1;
-  }
   .category {
     gap: 8px;
     font-size: 14px;
@@ -349,16 +460,32 @@ nav button[aria-current] {
   .category > svg {
     display: none;
   }
-  .filters {
-    grid-template-columns: minmax(0, 1fr);
-  }
+}
+.sections {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.sections > section {
+  min-width: 0;
 }
 @media (min-width: 690px) {
-  .grid.groups {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  /* Short categories share a row, so the grid never leaves half the screen empty. */
+  .sections.grid {
+    flex-flow: row wrap;
+    align-items: flex-start;
   }
-  .filters {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+  .sections.grid > section {
+    flex: var(--n) 1 calc(min(var(--n), 4) * 300px);
+  }
+  .grid.groups {
+    grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+  }
+}
+/* Phones always get the list; the saved grid choice still applies on wider screens. */
+@media (max-width: 689px) {
+  .switch.layouts {
+    display: none;
   }
 }
 @media (min-width: 920px) {
@@ -415,9 +542,6 @@ nav button[aria-current] {
   }
   .hero {
     padding: 26px 34px;
-  }
-  .settings {
-    max-width: 680px;
   }
 }
 .overview {
@@ -504,6 +628,9 @@ nav button[aria-current] {
 .tone10 {
   --tone: #64748b;
 }
+.tone11 {
+  --tone: #0f766e;
+}
 .category .symbol {
   width: 26px;
   color: color-mix(in srgb, var(--tone), var(--ink) 30%);
@@ -581,6 +708,11 @@ nav button[aria-current] {
 .groups summary > strong {
   max-width: 45%;
 }
+/* A long store list wraps; the balance beside it never does. */
+.groups summary > strong {
+  flex: none;
+  white-space: nowrap;
+}
 .switch button {
   font-size: 14px;
 }
@@ -625,9 +757,6 @@ nav button[aria-current] {
   }
   .hero {
     padding: 18px;
-  }
-  .grid.groups summary > strong {
-    max-width: 90%;
   }
 }
 @media (max-width: 374px) {

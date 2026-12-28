@@ -6,8 +6,10 @@ import { fixture } from "./helpers.js"
 import { Store, sql } from "../apps/server/src/db.js"
 import { candidates, decode, icon, manifestIcons } from "../apps/server/src/icons.js"
 import type { Category, Retailer } from "../packages/shared/schema.js"
+import { findRetailers } from "../packages/shared/collection.js"
+import { searchScore } from "../packages/shared/search.js"
 
-test("directory reassignment, retirement, stale currency and activity pagination", async (t) => {
+test("directory reassignment, retirement, USD only and activity pagination", async (t) => {
   const { admin, user } = await fixture(t)
   const getCategories = async () => (await admin.get("/api/v1/categories")).body as Category[]
   const getRetailers = async () => (await admin.get("/api/v1/retailers")).body as Retailer[]
@@ -25,12 +27,10 @@ test("directory reassignment, retirement, stale currency and activity pagination
     .expect(200)
   assert.ok(!(await getCategories()).find((c) => c.id === shopping.id))
   assert.equal((await getRetailers()).find((r) => r.id === target.id)?.categoryId, other.id)
-  await admin.patch("/api/v1/settings").send({ currency: "JPY" }).expect(200)
   const fields = {
     retailerId: target.id,
     ownerId: user.id,
     requestId: randomUUID(),
-    original: null,
     acquired: null,
     expires: null,
     lastFour: null,
@@ -41,11 +41,11 @@ test("directory reassignment, retirement, stale currency and activity pagination
   }
   await admin
     .post("/api/v1/cards")
-    .send({ ...fields, currency: "USD" })
-    .expect(409)
+    .send({ ...fields, currency: "JPY" })
+    .expect(422)
   const { body: card } = await admin
     .post("/api/v1/cards")
-    .send({ ...fields, currency: "JPY" })
+    .send({ ...fields, currency: "USD" })
     .expect(201)
   await admin
     .patch("/api/v1/retailers/" + target.id)
@@ -214,19 +214,56 @@ test("icon decoding keeps sharp raster icons and rejects tiny or unsupported one
   )
 })
 
-test("people can hide card properties for themselves", async (t) => {
-  const { admin } = await fixture(t)
-  assert.deepEqual((await admin.get("/api/v1/preferences").expect(200)).body.hidden, [])
-  const { body } = await admin
-    .patch("/api/v1/preferences")
+test("only administrators hide card fields, for the whole household", async (t) => {
+  const { admin, client } = await fixture(t)
+  const hidden = async () => (await admin.get("/api/v1/household")).body.hidden
+  assert.deepEqual(await hidden(), [])
+  await admin
+    .patch("/api/v1/settings")
     .send({ hidden: ["notes", "owner", "notes"] })
     .expect(200)
-  assert.deepEqual(body.hidden, ["notes", "owner"])
-  assert.equal(body.theme, "system")
-  await admin.patch("/api/v1/preferences").send({ theme: "dark" }).expect(200)
-  assert.deepEqual((await admin.get("/api/v1/auth/me")).body.prefs.hidden, ["notes", "owner"])
+  assert.deepEqual(await hidden(), ["notes", "owner"])
   await admin
-    .patch("/api/v1/preferences")
-    .send({ hidden: ["password"] })
+    .patch("/api/v1/settings")
+    .send({ hidden: ["original"] })
     .expect(422)
+  await admin.patch("/api/v1/preferences").send({ hidden: [] }).expect(422)
+  const member = client(),
+    password = randomUUID()
+  await admin.post("/api/v1/users").send({ username: "member", role: "user", password }).expect(201)
+  await member.post("/api/v1/auth/login").send({ username: "member", password }).expect(200)
+  await member
+    .post("/api/v1/auth/password")
+    .send({ current: password, password: randomUUID() })
+    .expect(200)
+  await member.patch("/api/v1/settings").send({ hidden: [] }).expect(403)
+  assert.deepEqual((await member.get("/api/v1/household")).body.hidden, ["notes", "owner"])
+  const { body: file } = await admin.get("/api/v1/backups/export").expect(200)
+  await admin.patch("/api/v1/settings").send({ hidden: [] }).expect(200)
+  const { body: plan } = await admin.post("/api/v1/backups/validate").send(file).expect(200)
+  await admin
+    .post("/api/v1/backups/restore")
+    .send({ file, token: plan.token, confirm: "RESTORE" })
+    .expect(200)
+  assert.deepEqual(await hidden(), ["notes", "owner"])
+})
+
+test("retailer aliases are seeded, editable, preserved and searchable", async (t) => {
+  const { admin } = await fixture(t)
+  const list = async () => (await admin.get("/api/v1/retailers")).body as Retailer[]
+  const bww = (await list()).find((r) => r.slug === "buffalo-wild-wings")!
+  assert.equal(findRetailers([bww], "bw3").length, 1)
+  const find = async () => (await list()).find((r) => r.id === bww.id)!
+  await admin
+    .patch("/api/v1/retailers/" + bww.id)
+    .send({ aliases: ["Wings"] })
+    .expect(200)
+  await admin
+    .patch("/api/v1/retailers/" + bww.id)
+    .send({ color: "#000000" })
+    .expect(200)
+  assert.deepEqual((await find()).aliases, ["Wings"])
+  assert.equal(findRetailers([await find()], "bw3").length, 0)
+  assert.equal(findRetailers(await list(), "starbuks")[0]?.slug, "starbucks")
+  assert.equal(searchScore(["0024"], "0025"), Infinity)
 })

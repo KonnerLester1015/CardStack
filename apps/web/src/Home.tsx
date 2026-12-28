@@ -8,21 +8,24 @@ import { cache, type Snapshot } from "./offline"
 
 import { Feed } from "./Activity"
 import { Detail } from "./Detail"
-import { Activity, LayoutDashboard, WalletCards, Settings, Plus, LogOut } from "lucide-react"
+import { House, WalletCards, Receipt, Settings, Plus, LogOut, Store } from "lucide-react"
 import type { Card, Household, Prefs, Session } from "../../../packages/shared/schema"
-import { Failure, api, Brand, Currency, Form, Modal, message } from "./ui"
+import { Failure, api, Brand, Modal, message } from "./ui"
 import { Accounts, Password } from "./Accounts"
 import { Collection, Dashboard } from "./Collection"
 import { Directory } from "./Directory"
 import { CardForm } from "./CardForm"
+import { CardFields } from "./CardFields"
+import { CardPicker } from "./CardPicker"
 
-const tabs = { Dashboard: LayoutDashboard, Collection: WalletCards, Activity, Settings }
-type Page = keyof typeof tabs
+// Settings is reached from the account button, not the navigation bar.
+const tabs = { Home: House, Collection: WalletCards, Transactions: Receipt, Retailers: Store }
+type Page = keyof typeof tabs | "Settings"
 type Props = { session: Session; done: (s: Session) => void; logout: () => Promise<void> }
 export function Home({ session, done, logout }: Props) {
   const { user, prefs, currency } = session,
     admin = user.role === "admin"
-  const [page, go] = useState<Page>("Dashboard"),
+  const [page, go] = useState<Page>("Home"),
     [focus, filter] = useState("")
   const [h, set] = useState<Household>(),
     [error, fail] = useState(""),
@@ -138,9 +141,9 @@ export function Home({ session, done, logout }: Props) {
   return (
     <div className="layout">
       <aside>
-        <Brand />
+        <Brand home={() => navigate("Home")} />
         <nav>
-          {(Object.keys(tabs) as Page[]).map((p) => {
+          {(Object.keys(tabs) as (keyof typeof tabs)[]).map((p) => {
             const Icon = tabs[p]
             return (
               <button
@@ -194,19 +197,35 @@ export function Home({ session, done, logout }: Props) {
       </aside>
       <main className="stack shell">
         <div className="mobile row between">
-          <Brand />
-          <button aria-label="Account" className="icon" onClick={() => navigate("Settings")}>
+          <Brand home={() => navigate("Home")} />
+          <button
+            aria-label="Account"
+            aria-current={page === "Settings" ? "page" : undefined}
+            className="icon"
+            onClick={() => navigate("Settings")}
+          >
             <Avatar session={session} />
           </button>
         </div>
         <header className="row between">
           <h1>{page}</h1>
-          {page !== "Settings" && (
-            <button className="primary add" onClick={add}>
-              <Plus />
-              Add gift card
-            </button>
-          )}
+          <div className="row actions">
+            {h && (page === "Home" || page === "Transactions") && (
+              <button
+                className={(page === "Home" ? "secondary" : "primary") + " add"}
+                onClick={() => show("transaction")}
+              >
+                <Receipt />
+                New transaction
+              </button>
+            )}
+            {(page === "Home" || page === "Collection") && (
+              <button className="primary add" onClick={add}>
+                <Plus />
+                Add gift card
+              </button>
+            )}
+          </div>
         </header>
         {status && (
           <div
@@ -229,7 +248,7 @@ export function Home({ session, done, logout }: Props) {
         {!h && !error && <div className="skeleton" role="status" aria-label="Loading collection" />}
         {h && (
           <>
-            {page === "Dashboard" && (
+            {page === "Home" && (
               <div className="overview">
                 <Dashboard
                   h={h}
@@ -240,7 +259,7 @@ export function Home({ session, done, logout }: Props) {
                 <section className="panel">
                   <div className="row between">
                     <h2>Recent activity</h2>
-                    <button className="link" onClick={() => navigate("Activity")}>
+                    <button className="link" onClick={() => navigate("Transactions")}>
                       View all
                     </button>
                   </div>
@@ -248,17 +267,13 @@ export function Home({ session, done, logout }: Props) {
                 </section>
               </div>
             )}
-            {page === "Activity" && (
-              <section className="panel">
-                <Feed currency={currency} h={h} />
-              </section>
-            )}
+            {page === "Transactions" && <Feed currency={currency} h={h} />}
             {(modal === "detail" || modal === "purchase") && card && (
               <Detail
                 h={h}
                 c={card}
                 allowDelete={canDelete(user, card)}
-                hidden={prefs.hidden}
+                hidden={h.hidden}
                 quick={modal === "purchase"}
                 currency={currency}
                 close={close}
@@ -280,6 +295,7 @@ export function Home({ session, done, logout }: Props) {
                 }}
               />
             )}
+            {page === "Retailers" && <Directory h={h} admin={admin} refresh={saved} />}
             {page === "Settings" && (
               <SettingsPanel
                 session={session}
@@ -292,19 +308,28 @@ export function Home({ session, done, logout }: Props) {
                 change={change}
               />
             )}
+            {modal === "transaction" && (
+              <Modal title="New transaction" close={close}>
+                {h.cards.some((c) => c.balance > 0) ? (
+                  <CardPicker
+                    h={h}
+                    cards={h.cards.filter((c) => c.balance > 0)}
+                    currency={currency}
+                    value=""
+                    pick={(id) => {
+                      choose(h.cards.find((c) => c.id === id))
+                      show("purchase")
+                    }}
+                  />
+                ) : (
+                  <p>Add a gift card with a balance first.</p>
+                )}
+              </Modal>
+            )}
             {modal === "form" && (
-              <CardForm
-                h={h}
-                admin={admin}
-                currency={currency}
-                c={card}
-                refresh={saved}
-                close={close}
-              />
+              <CardForm h={h} currency={currency} c={card} refresh={saved} close={close} />
             )}
-            {modal === "directory" && (
-              <Directory h={h} admin={admin} refresh={saved} close={close} />
-            )}
+            {modal === "fields" && admin && <CardFields h={h} refresh={refresh} close={close} />}
             {modal === "users" && <Accounts self={user.id} refresh={saved} close={close} />}
             {modal === "password" && (
               <Modal title="Change password" close={close}>
@@ -315,21 +340,6 @@ export function Home({ session, done, logout }: Props) {
                     close()
                   }}
                 />
-              </Modal>
-            )}
-            {modal === "currency" && (
-              <Modal title="Household currency" close={close}>
-                <Form
-                  submit="Save currency"
-                  onSave={async (f) => {
-                    await api("/settings", "PATCH", Object.fromEntries(f))
-                    await saved("Currency saved.")
-                    close()
-                  }}
-                >
-                  <Currency value={currency} />
-                  <p>Currency locks after the first card is added, including deleted records.</p>
-                </Form>
               </Modal>
             )}
           </>

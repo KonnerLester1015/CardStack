@@ -5,6 +5,7 @@ import { z } from "zod"
 import {
   category,
   cardFields,
+  hiddenFields,
   retailer,
   currency,
   username,
@@ -17,17 +18,19 @@ import {
   normalize,
   type Person,
 } from "../../../packages/shared/schema.js"
-import { sql, type Store } from "./db.js"
+import { sql, groupStores, type Store } from "./db.js"
 import { admin, check, settings } from "./http.js"
-import { household, logo } from "./directory.js"
+import { cardRow, household, logo } from "./directory.js"
 import { digest } from "./accounts.js"
+import { aliases as catalog } from "./catalog.js"
 
 const ref = id.nullable()
 const backup = z.strictObject({
   format: z.literal("CardStack"),
-  version: z.union([z.literal(1), z.literal(2)]),
+  version: z.union([z.literal(1), z.literal(2), z.literal(3)]),
   exportedAt: timestamp,
   currency,
+  hidden: hiddenFields.optional(),
   total: z.int().nonnegative(),
   people: z.array(z.strictObject({ id, name: username })),
   categories: z.array(
@@ -49,9 +52,14 @@ const backup = z.strictObject({
   cards: z
     .array(
       cardFields.extend({
+        // Unreleased builds listed stores on each card. Never drop a list silently.
+        alsoAt: z.array(id).max(0, "This backup lists stores on single cards.").optional(),
         id,
         creatorId: ref,
         balance: minor,
+        // Older backups carry an original value, which cards no longer have.
+        original: z.unknown().optional(),
+        balanceUnknown: z.boolean().default(false),
         createdAt: timestamp,
         updatedAt: timestamp,
         archivedAt: timestamp.nullable().optional(),
@@ -106,7 +114,7 @@ function exportData(s: Store) {
     events,
     assets,
     format: "CardStack",
-    version: 2,
+    version: 3,
     exportedAt: new Date().toISOString(),
     currency: settings(s)!.currency,
     total: total(h.cards),
@@ -138,11 +146,17 @@ function validate(file: Data) {
     "Missing Other category.",
   )
   check(total(file.cards) === file.total, "Backup totals differ.")
-  for (const r of file.retailers)
+  const single = new Set(file.retailers.filter((r) => !r.accepts?.length).map((r) => r.id))
+  for (const r of file.retailers) {
     check(
       cats.has(r.categoryId) && (!r.assetId || assets.has(r.assetId)),
       "Unknown category or asset.",
     )
+    check(
+      [...unique(r.accepts ?? [])].every((a) => a !== r.id && single.has(a)),
+      "Unknown store on a multi-store card.",
+    )
+  }
   const balances = new Map<string, number>(),
     archived = new Set<string>()
   for (const e of file.events) {
@@ -173,7 +187,7 @@ function validate(file: Data) {
             ? e.delta > 0
             : e.kind === "purchase"
               ? e.delta < 0
-              : e.delta !== 0,
+              : e.delta !== 0 || e.before === 0,
         "Invalid ledger amount.",
       )
       if (e.cardId) {
@@ -208,12 +222,13 @@ function validate(file: Data) {
         (!c.creatorId || people.has(c.creatorId)),
       "Unresolved card reference.",
     )
+    check(!c.balanceUnknown || c.balance === 0, "Card does not match history.")
     check(
       balances.get(c.id) === c.balance &&
-        (file.version === 2 || archived.has(c.id) === !!c.archivedAt),
+        (file.version !== 1 || archived.has(c.id) === !!c.archivedAt),
       "Card does not match history.",
     )
-    if (file.version === 2) {
+    if (file.version !== 1) {
       check(
         c.archivedAt === undefined && c.reason === undefined,
         "Choose an unmodified CardStack backup.",
@@ -286,19 +301,30 @@ function replace(
     )
     for (const a of assets) s.insert("assets", a)
     for (const c of file.categories) s.insert("categories", { ...c, normalized: normalize(c.name) })
-    for (const r of file.retailers) s.insert("retailers", { ...r, normalized: normalize(r.name) })
+    for (const r of file.retailers)
+      s.insert("retailers", {
+        ...r,
+        // Backups from before aliases existed get the catalog's nicknames, as an upgrade would.
+        aliases: JSON.stringify(r.aliases ?? catalog[r.slug] ?? []),
+        accepts: JSON.stringify(r.accepts ?? []),
+        normalized: normalize(r.name),
+      })
+    groupStores(s)
     for (const c of file.cards) {
       const card = { ...c }
       delete card.archivedAt
       delete card.reason
+      delete card.original
+      delete card.alsoAt
       s.insert("cards", {
-        ...card,
+        ...cardRow(card),
         type: c.type === "unspecified" ? "physical" : c.type,
         ownerId: map(c.ownerId),
         creatorId: map(c.creatorId),
       })
     }
     for (const e of file.events) s.insert("events", { ...e, actorId: map(e.actorId) })
+    if (file.hidden) s.update("settings", { hidden: JSON.stringify(file.hidden) }, sql`id=1`)
     s.run(sql`delete from sessions where digest!=${session}`)
     s.run(sql`update settings set generation=${randomUUID()}`)
   })

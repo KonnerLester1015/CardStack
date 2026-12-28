@@ -1,11 +1,11 @@
-import { categories, retailers } from "./catalog.js"
+import { aliases, categories, retailers } from "./catalog.js"
 import Database from "better-sqlite3"
 import { drizzle } from "drizzle-orm/better-sqlite3"
 import { sql, type SQL } from "drizzle-orm"
 import { mkdirSync, readFileSync, readdirSync } from "node:fs"
 import { join } from "node:path"
 import { randomUUID } from "node:crypto"
-import { normalize } from "../../../packages/shared/schema.js"
+import { normalize, storesSeed } from "../../../packages/shared/schema.js"
 
 export { sql }
 export class Store {
@@ -61,6 +61,23 @@ export class Store {
   }
 }
 
+// Backups made before this category existed do not carry it, so it is added whenever missing.
+export function storesCategory(s: Store) {
+  const found = s.one<{ id: string }>(
+    sql`select id from categories where seed=${storesSeed} or normalized='multi-store' order by seed=${storesSeed} desc limit 1`,
+  )
+  const uid = found?.id ?? randomUUID()
+  if (found) s.run(sql`update categories set seed=${storesSeed} where id=${uid} and seed is null`)
+  else
+    s.run(
+      sql`insert into categories select ${uid},'Multi-store','multi-store','stores',min(max(sortOrder)+1,9999),${storesSeed} from categories`,
+    )
+  return uid
+}
+export function groupStores(s: Store) {
+  s.run(sql`update retailers set categoryId=${storesCategory(s)} where accepts!='[]'`)
+}
+
 function seed(s: Store) {
   const ids = new Map<string, string>()
   categories.forEach(([name, icon], order) => {
@@ -85,7 +102,7 @@ function seed(s: Store) {
     const categoryId = ids.get(icon) ?? ids.get("tag")
     if (!categoryId) throw Error("Missing fallback category")
     s.run(
-      sql`insert or ignore into retailers values (${randomUUID()},${name},${normalize(name)},${slug},${categoryId},${color},${"https://" + site},${url ?? null},null,null)`,
+      sql`insert or ignore into retailers values (${randomUUID()},${name},${normalize(name)},${slug},${categoryId},${color},${"https://" + site},${url ?? null},null,null,'[]','[]')`,
     )
     names.add(key(name))
   }
@@ -95,4 +112,11 @@ function seed(s: Store) {
       s.run(
         sql`update retailers set siteUrl=${"https://" + site} where slug=${slug} and siteUrl is null`,
       )
+  // Fill catalog aliases once, on new and upgraded installs, so later edits stay as made.
+  if (s.run(sql`insert or ignore into seeds values ('retailer-aliases')`).changes)
+    for (const [slug, names] of Object.entries(aliases))
+      s.run(
+        sql`update retailers set aliases=${JSON.stringify(names)} where slug=${slug} and aliases='[]'`,
+      )
+  groupStores(s)
 }

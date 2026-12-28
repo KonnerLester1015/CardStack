@@ -127,7 +127,6 @@ export function OfflineView({ snapshot, boot }: { snapshot: Snapshot; boot: () =
     accent: "indigo",
     sort: "name",
     view: "grid",
-    hidden: [],
   })
   useEffect(() => {
     const timer = setTimeout(boot, Math.max(0, snapshot.at + ttl - Date.now()))

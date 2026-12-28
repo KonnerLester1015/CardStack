@@ -13,13 +13,14 @@ import {
 } from "../../../packages/shared/schema.js"
 import { select, totals } from "../../../packages/shared/collection.js"
 import { sql, type Store } from "./db.js"
-import { household } from "./directory.js"
-import { actor, check, settings } from "./http.js"
+import { cardRow, household, readCard, type CardRow } from "./directory.js"
+import { actor, check } from "./http.js"
 import { digest } from "./accounts.js"
 
 export function findCard(s: Store, uid: string, version?: number) {
-  const card = s.one<Card>(sql`select * from cards where id=${uid}`)
-  check(card, "Card not found.", 404, "missing")
+  const row = s.one<CardRow>(sql`select * from cards where id=${uid}`)
+  check(row, "Card not found.", 404, "missing")
+  const card = readCard(row)
   check(
     !version || card.version === version,
     "This card changed. Reopen it and review the balance.",
@@ -89,16 +90,12 @@ export function retry(
 function add(s: Store, user: User, data: z.infer<typeof opening>) {
   const { previous, fingerprint } = retry(s, user, "opening", "", data)
   if (previous) return previous
-  const { requestId, currency, ...fields } = data
-  check(
-    !currency || currency === settings(s)?.currency,
-    "The household currency changed. Refresh before adding a card.",
-    409,
-  )
+  const { requestId, currency: _currency, ...fields } = data
   check(
     !s.one(sql`select id from cards limit 1 offset 7999`),
     "Household limit of 7,999 cards reached.",
   )
+  check(!fields.balanceUnknown || fields.balance === 0, "Leave out an unknown balance.")
   const now = new Date().toISOString()
   const card: Card = {
     ...fields,
@@ -109,7 +106,7 @@ function add(s: Store, user: User, data: z.infer<typeof opening>) {
     creatorId: user.id,
   }
   verify(s, card)
-  s.insert("cards", card)
+  s.insert("cards", cardRow(card))
   event(s, user, card, "opening", { before: 0, note: "", requestId, fingerprint })
   return card
 }
@@ -118,7 +115,7 @@ function update(s: Store, user: User, uid: string, data: z.infer<typeof edit>) {
   const old = findCard(s, uid, version)
   const next = { ...old, ...fields, version: version + 1, updatedAt: new Date().toISOString() }
   verify(s, next, old)
-  s.update("cards", next, sql`id=${uid}`)
+  s.update("cards", cardRow(next), sql`id=${uid}`)
   event(s, user, next, "edit")
   return next
 }

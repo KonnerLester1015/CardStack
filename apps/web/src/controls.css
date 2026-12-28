@@ -23,6 +23,69 @@
   color: var(--muted);
   width: 17px;
 }
+/* One row of filters, shared by every page that has them. */
+.filterbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.filterbar > .link {
+  min-height: 44px;
+  padding-inline: 8px;
+}
+.choice.pill {
+  min-height: 44px;
+  max-width: 100%;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 550;
+}
+.choice.pill > span:not(.mark) {
+  flex: 0 1 auto;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.choice.pill.on {
+  color: var(--accent);
+  background: var(--soft);
+  border-color: var(--accent);
+}
+.choice.pill.on > svg {
+  color: inherit;
+}
+.choice.pill .mark {
+  width: 24px;
+  height: 24px;
+  font-size: 11px;
+}
+/* Phones keep the filters on one line that swipes sideways, with Clear always in reach. */
+@media (max-width: 540px) {
+  .filterbar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 6px;
+    padding: 3px;
+    margin: -3px;
+    scrollbar-width: none;
+  }
+  .filterbar > * {
+    flex: none;
+  }
+  .filterbar > .link {
+    position: sticky;
+    right: -3px;
+    box-shadow: -14px 0 12px -4px var(--bg);
+    background: var(--bg);
+  }
+  .choice.pill {
+    padding-inline: 11px;
+    font-size: 13px;
+  }
+}
 .picker[open] {
   display: flex;
   flex-direction: column;
@@ -71,11 +134,14 @@
   width: 35px;
   font-size: 14px;
 }
+/* As many columns of cards as fit, packed without gaps between rows. */
 .settings {
-  display: flex;
-  flex-direction: column;
-  max-width: 700px;
-  gap: 16px;
+  columns: 420px;
+  column-gap: 16px;
+}
+.settings > .panel {
+  break-inside: avoid;
+  margin-bottom: 16px;
 }
 .settings .panel {
   padding: 20px 22px;

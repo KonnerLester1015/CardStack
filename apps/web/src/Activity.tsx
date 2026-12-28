@@ -1,5 +1,7 @@
 import { RetailerPicker } from "./RetailerPicker"
 import { Choice } from "./Choice"
+import { CardPicker } from "./CardPicker"
+import { DateField } from "./DateField"
 import { useEffect, useState } from "react"
 import {
   ArrowUpRight,
@@ -34,6 +36,23 @@ const symbols = {
   restore: RotateCcw,
   edit: Pencil,
   delete: Trash2,
+}
+const ranges = {
+  "": "Any time",
+  "7": "Last 7 days",
+  "30": "Last 30 days",
+  year: "This year",
+  custom: "Custom dates",
+}
+// The first local day a preset covers, as YYYY-MM-DD.
+function since(range: string) {
+  if (!range || range === "custom") return ""
+  const d = new Date()
+  if (range === "year") d.setMonth(0, 1)
+  else d.setDate(d.getDate() - Number(range) + 1)
+  return [d.getFullYear(), d.getMonth() + 1, d.getDate()]
+    .map((n) => String(n).padStart(2, "0"))
+    .join("-")
 }
 function LocalTime({ value }: { value: string }) {
   const [exact, toggle] = useState(false)
@@ -79,7 +98,9 @@ export function Feed({
   recent?: boolean
 }) {
   const [q, set] = useState<Record<string, string>>({}),
-    [page, move] = useState(1)
+    [page, move] = useState(1),
+    [range, span] = useState("")
+  const filterable = !recent && !card
   const [result, load] = useState<{ events: Activity[]; more: boolean }>(),
     [error, fail] = useState(""),
     [busy, wait] = useState(true)
@@ -113,79 +134,89 @@ export function Feed({
   }, [h, card, q, page, recent])
   const field = (name: string) => ({
     value: q[name] ?? "",
-    "data-empty": q[name] ? undefined : "",
     onChange: (e: { target: { value: string } }) => {
       move(1)
       set({ ...q, [name]: e.target.value })
     },
   })
-  return (
-    <div className="feed" aria-busy={busy}>
-      {!recent && !card && (
-        <details>
-          <summary>Filter activity</summary>
-          <div className="filters mb-4">
-            <RetailerPicker
-              h={h}
-              value={q.retailer ?? ""}
-              pick={(value) => field("retailer").onChange({ target: { value } })}
-            />
-            <label>
-              Card
-              <Choice label="Card" {...field("card")}>
-                <option value="">All cards</option>
-                {h.cards.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {h.retailers.find((r) => r.id === c.retailerId)?.name} {c.lastFour} ·{" "}
-                    {c.id.slice(0, 6)}
-                  </option>
-                ))}
-              </Choice>
-            </label>
-            <label>
-              Member
-              <Choice label="Member" {...field("actor")}>
-                <option value="">All members</option>
-                {h.people.map((u) => (
-                  <option key={u.id} value={u.id}>
-                    {u.name}
-                  </option>
-                ))}
-              </Choice>
-            </label>
-            <label>
-              Event
-              <Choice label="Event" {...field("type")}>
-                <option value="">All events</option>
-                {eventType.options
-                  .filter((k) => k !== "archive" && k !== "restore")
-                  .map((k) => (
-                    <option key={k} value={k}>
-                      {names[k]}
-                    </option>
-                  ))}
-              </Choice>
-            </label>
-            <label>
-              From
-              <input type="date" {...field("from")} />
-            </label>
-            <label>
-              Through
-              <input type="date" {...field("until")} />
-            </label>
-            <button
-              className="link"
-              onClick={() => {
-                set({})
-                move(1)
-              }}
-            >
-              Reset
-            </button>
-          </div>
-        </details>
+  const bar = filterable && (
+    <div className="filterbar" role="group" aria-label="Filters">
+      <RetailerPicker
+        h={h}
+        pill
+        value={q.retailer ?? ""}
+        pick={(value) => field("retailer").onChange({ target: { value } })}
+      />
+      <CardPicker
+        h={h}
+        pill
+        cards={h.cards}
+        currency={currency}
+        value={q.card ?? ""}
+        pick={(value) => field("card").onChange({ target: { value } })}
+      />
+      <Choice pill label="Member" {...field("actor")}>
+        <option value="">All members</option>
+        {h.people.map((u) => (
+          <option key={u.id} value={u.id}>
+            {u.name}
+          </option>
+        ))}
+      </Choice>
+      <Choice pill label="Event" {...field("type")}>
+        <option value="">All events</option>
+        {eventType.options
+          .filter((k) => k !== "archive" && k !== "restore")
+          .map((k) => (
+            <option key={k} value={k}>
+              {names[k]}
+            </option>
+          ))}
+      </Choice>
+      <Choice
+        pill
+        label="Date"
+        value={range}
+        onChange={(e) => {
+          const next = e.target.value
+          span(next)
+          move(1)
+          set({ ...q, from: since(next), until: "" })
+        }}
+        options={Object.entries(ranges).map(([value, text]) => ({ value, text }))}
+      />
+      {range === "custom" && (
+        <>
+          <DateField
+            pill
+            label="From"
+            value={q.from ?? ""}
+            onChange={(value) => field("from").onChange({ target: { value } })}
+          />
+          <DateField
+            pill
+            label="Through"
+            value={q.until ?? ""}
+            onChange={(value) => field("until").onChange({ target: { value } })}
+          />
+        </>
       )}
+      {(range || Object.values(q).some(Boolean)) && (
+        <button
+          className="link"
+          onClick={() => {
+            set({})
+            span("")
+            move(1)
+          }}
+        >
+          Clear
+        </button>
+      )}
+    </div>
+  )
+  const list = (
+    <div className={"feed" + (filterable ? " panel" : "")} aria-busy={busy}>
       {error ? (
         <div role="alert" className="error">
           {error}
@@ -200,6 +231,9 @@ export function Feed({
         </Empty>
       ) : (
         result.events.map((e) => {
+          // Looked up live, so a deleted card's history stays redacted.
+          const digits = h.cards.find((c) => c.id === e.cardId)?.lastFour
+          const number = digits ? "•••• " + digits : ""
           const Icon = symbols[e.kind],
             credit = (e.delta ?? 0) > 0
           return (
@@ -208,14 +242,15 @@ export function Feed({
                 <Icon />
               </span>
               <div className="grow min-w-0">
-                <strong>{card ? names[e.kind] : e.retailerName}</strong>
+                <strong>{card ? names[e.kind] : (e.retailerName + " " + number).trim()}</strong>
                 <small>
                   {!card && names[e.kind] + " · "}
                   {e.actorName} · <LocalTime value={e.occurredAt} />
                 </small>
                 {!recent && e.note && <small>{e.note}</small>}
               </div>
-              {e.delta !== null && (
+              {/* A card added at 0 may be of unknown balance, so no amount is claimed. */}
+              {e.delta !== null && !(e.kind === "opening" && e.after === 0) && (
                 <div className="text-right min-w-0">
                   <strong className={credit ? "credit" : e.delta < 0 ? "debit" : ""}>
                     {credit ? "+" : ""}
@@ -251,6 +286,13 @@ export function Feed({
           </button>
         </div>
       )}
+    </div>
+  )
+  if (!filterable) return list
+  return (
+    <div className="stack">
+      {bar}
+      {list}
     </div>
   )
 }

@@ -1,4 +1,3 @@
-export const currencies = Intl.supportedValuesOf("currency")
 export const maxMinor = 999_999_999_999
 export function precision(currency: string) {
   return (

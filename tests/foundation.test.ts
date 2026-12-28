@@ -18,7 +18,7 @@ test("currency precision and exact amounts", () => {
 test("fresh migration and restart keep edits", () => {
   const dir = mkdtempSync(join(tmpdir(), "stack-"))
   let s = new Store(dir)
-  assert.equal(s.all(sql`select * from categories`).length, 11)
+  assert.equal(s.all(sql`select * from categories`).length, 12)
   s.run(sql`update retailers set name='Renamed' where slug='target'`)
   s.raw.close()
   s = new Store(dir)
