@@ -9,7 +9,7 @@ import {
   type ReactNode,
 } from "react"
 import { createPortal } from "react-dom"
-import { rankScore } from "../../../packages/shared/search"
+import { matches, rankScore } from "../../../packages/shared/search"
 import { Check, ChevronDown, Plus, Search, X } from "lucide-react"
 import { plain } from "./ui"
 
@@ -76,14 +76,9 @@ export function Choice({
     dialog = useRef<HTMLDialogElement>(null)
   const id = useId()
   const rows = q.trim()
-    ? options
-        .map((option) => ({
-          option,
-          score: rankScore([option.text, ...(option.aliases ?? [])], option.through ?? [], q),
-        }))
-        .filter((item) => Number.isFinite(item.score))
-        .sort((a, b) => a.score - b.score || a.option.text.length - b.option.text.length)
-        .map((item) => item.option)
+    ? matches(options, (o) => rankScore([o.text, ...(o.aliases ?? [])], o.through ?? [], q))
+        .sort((a, b) => a.score - b.score || a.item.text.length - b.item.text.length)
+        .map((m) => m.item)
     : options
   const active = rows[index] ? id + "-" + index : undefined
   function close() {

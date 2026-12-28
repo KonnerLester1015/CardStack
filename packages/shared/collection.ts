@@ -1,5 +1,5 @@
 import type { Card, Filters, Household, Retailer } from "./schema.js"
-import { rankScore, searchScore } from "./search.js"
+import { matches, rankScore, searchScore } from "./search.js"
 export type Group = {
   retailer: Retailer
   cards: Card[]
@@ -17,14 +17,9 @@ export const acceptedAt = (retailers: Retailer[], r?: Retailer) => {
 }
 // Retailers that match the search, best match first.
 export const findRetailers = (retailers: Retailer[], search: string) =>
-  retailers
-    .map((r) => ({
-      r,
-      score: rankScore(namesOf(r), storesOf(retailers, r).flatMap(namesOf), search),
-    }))
-    .filter((m) => Number.isFinite(m.score))
+  matches(retailers, (r) => rankScore(namesOf(r), storesOf(retailers, r).flatMap(namesOf), search))
     .sort((a, b) => a.score - b.score)
-    .map((m) => m.r)
+    .map((m) => m.item)
 // Everything a card can be found by: its retailer, the stores it works at, and the last four.
 export function cardTerms(h: Household, c: Card) {
   const shop = h.retailers.find((r) => r.id === c.retailerId)
@@ -35,16 +30,17 @@ export function cardTerms(h: Household, c: Card) {
 export function select(h: Household, f: Filters): Group[] {
   const map = new Map<string, Group>()
   const retailers = new Map(h.retailers.map((r) => [r.id, r]))
-  for (const c of h.cards) {
+  const filtered = h.cards.filter((c) => {
     const r = retailers.get(c.retailerId)
-    if (
-      !r ||
-      (f.owner && f.owner !== (c.ownerId ?? "shared")) ||
-      (f.type && c.type !== f.type) ||
-      (f.category && r.categoryId !== f.category) ||
-      !Number.isFinite(searchScore(cardTerms(h, c), f.search))
+    return (
+      r &&
+      (!f.owner || f.owner === (c.ownerId ?? "shared")) &&
+      (!f.type || c.type === f.type) &&
+      (!f.category || r.categoryId === f.category)
     )
-      continue
+  })
+  for (const { item: c } of matches(filtered, (c) => searchScore(cardTerms(h, c), f.search))) {
+    const r = retailers.get(c.retailerId)!
     const g: Group = map.get(r.id) ?? { retailer: r, cards: [], balance: 0, added: "", updated: "" }
     g.cards.push(c)
     g.balance += c.balance

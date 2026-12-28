@@ -4,7 +4,6 @@ import { RetailerPicker } from "./RetailerPicker"
 import { DateField } from "./DateField"
 import type { Card, CardProperty, Household } from "../../../packages/shared/schema"
 import { parseMoney } from "../../../packages/shared/money"
-import { acceptedAt } from "../../../packages/shared/collection"
 import { api, data, Field, Form, Modal, uuid } from "./ui"
 import { RetailForm } from "./Directory"
 export function CardForm({
@@ -85,9 +84,6 @@ export function CardForm({
               pick={main}
               create={() => show(true)}
             />
-            {!!selected?.accepts?.length && (
-              <small className="muted">{acceptedAt(h.retailers, selected)}</small>
-            )}
             {missing && !selected && (
               <small className="field-error error" role="alert">
                 Choose a retailer first.

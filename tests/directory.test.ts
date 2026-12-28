@@ -275,4 +275,7 @@ test("retailer aliases are seeded, editable, preserved and searchable", async (t
   assert.equal(findRetailers([await find()], "bw3").length, 0)
   assert.equal(findRetailers(await list(), "starbuks")[0]?.slug, "starbucks")
   assert.equal(searchScore(["0024"], "0025"), Infinity)
+  // A near miss such as Panda is not offered beside what was actually typed.
+  const found = async (q: string) => findRetailers(await list(), q).map((r) => r.slug)
+  assert.ok((await found("panera")).every((slug) => !slug.startsWith("panda")))
 })
