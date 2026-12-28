@@ -11,6 +11,7 @@ import {
 import { createPortal } from "react-dom"
 import { rankScore } from "../../../packages/shared/search"
 import { Check, ChevronDown, Plus, Search, X } from "lucide-react"
+import { plain } from "./ui"
 
 export type Option = {
   value: string
@@ -94,8 +95,9 @@ export function Choice({
     set(o.value)
     onChange?.({ target: { value: o.value } })
     if (!values) return close()
-    // The next keystroke starts a new search.
-    dialog.current?.querySelector("input")?.select()
+    // While typing, the next keystroke starts a new search. A dismissed keyboard stays away.
+    const input = dialog.current?.querySelector("input")
+    if (input && input === document.activeElement) input.select()
   }
   function start() {
     filter("")
@@ -147,7 +149,7 @@ export function Choice({
       {open &&
         createPortal(
           <dialog
-            className="picker"
+            className={"picker" + (search ? " searchable" : "")}
             aria-label={label}
             ref={dialog}
             id={id}
@@ -212,7 +214,8 @@ export function Choice({
                   aria-autocomplete="list"
                   aria-label={"Search " + label.toLowerCase()}
                   placeholder={"Search " + label.toLowerCase()}
-                  autoComplete="off"
+                  {...plain}
+                  enterKeyHint={values ? "enter" : "done"}
                   value={q}
                   onChange={(e) => {
                     filter(e.target.value)
@@ -240,6 +243,8 @@ export function Choice({
                   key={o.value}
                   aria-selected={chosen(o)}
                   data-focused={i === index}
+                  // Keeps focus in the search box, so the keyboard does not close between picks.
+                  onMouseDown={(e) => e.preventDefault()}
                   onClick={() => choose(o)}
                 >
                   {o.icon}
@@ -258,23 +263,27 @@ export function Choice({
                   : "No matches. Try a different search."}
               </p>
             )}
-            {create && (
-              <button
-                className="link"
-                type="button"
-                onClick={() => {
-                  close()
-                  create()
-                }}
-              >
-                <Plus />
-                Create custom retailer
-              </button>
-            )}
-            {values && (
-              <button className="primary" type="button" onClick={close}>
-                Done
-              </button>
+            {(create || values) && (
+              <div className="row picker-foot">
+                {create && (
+                  <button
+                    className="link"
+                    type="button"
+                    onClick={() => {
+                      close()
+                      create()
+                    }}
+                  >
+                    <Plus />
+                    Create custom retailer
+                  </button>
+                )}
+                {values && (
+                  <button className="primary grow" type="button" onClick={close}>
+                    Done
+                  </button>
+                )}
+              </div>
             )}
           </dialog>,
           document.body,

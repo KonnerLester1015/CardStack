@@ -104,6 +104,20 @@ test("household, ledger, responsive shell, offline privacy, expiry and logout", 
       })
     await page.getByRole("navigation").getByText("Collection").click()
   }
+  // Phones scroll only the content, so the bar cannot drift with the document.
+  await page.setViewportSize({ width: 375, height: 420 })
+  await button("Home").click()
+  const main = page.locator("main")
+  await main.evaluate((el) => el.scrollTo(0, el.scrollHeight))
+  expect(await main.evaluate((el) => el.scrollTop)).toBeGreaterThan(0)
+  expect(
+    await page.evaluate(() => ({
+      document: document.documentElement.scrollHeight <= innerHeight,
+      gap: innerHeight - document.querySelector("aside")!.getBoundingClientRect().bottom,
+    })),
+  ).toEqual({ document: true, gap: 0 })
+  await page.getByRole("navigation").getByText("Collection").click()
+  expect(await main.evaluate((el) => el.scrollTop)).toBe(0)
   await page.setViewportSize({ width: 375, height: 812 })
   await button("Account").click()
   await button("dark").click()
@@ -451,7 +465,24 @@ test("appearance contrast, mobile picker keyboard, shortcuts and permanent delet
   await expect(retailer).toBeFocused()
   await retailer.click()
   const search = page.getByRole("combobox", { name: "Search retailer" })
+  // The search box holds its place as results change and as the keyboard covers the page.
+  const top = async () => Math.round((await search.boundingBox())!.y)
+  const keyboard = (height: number) =>
+    page.evaluate((height) => {
+      const view = window.visualViewport!
+      Object.defineProperty(view, "height", { configurable: true, value: innerHeight - height })
+      view.dispatchEvent(new Event("resize"))
+    }, height)
+  const before = await top()
+  await keyboard(320)
+  expect(await top()).toBe(before)
+  await search.fill("target")
+  expect(await top()).toBe(before)
+  const row = (await page.getByRole("option").first().boundingBox())!
+  expect(row.y + row.height).toBeLessThanOrEqual(680 - 320)
   await search.fill("zzzzz")
+  expect(await top()).toBe(before)
+  await keyboard(0)
   await expect(page.getByText("No matching retailers.")).toBeVisible()
   await search.fill("targte")
   await fits()

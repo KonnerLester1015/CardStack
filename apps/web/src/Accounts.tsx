@@ -1,7 +1,7 @@
 import { Choice } from "./Choice"
 import { roleName } from "./Settings"
 import { useEffect, useState } from "react"
-import { api, Brand, Field, Form, Modal, data, message } from "./ui"
+import { api, Brand, Field, Form, Modal, data, message, plain } from "./ui"
 import type { Session, User } from "../../../packages/shared/schema"
 export function Password({ done }: { done: (s: Session) => void }) {
   return (
@@ -70,8 +70,9 @@ export function Access({ setup, done }: { setup: boolean; done: (s: Session) => 
           <Field
             label="Username"
             name="username"
+            {...plain}
             autoComplete="username"
-            autoCapitalize="none"
+            enterKeyHint="next"
             required
             minLength={3}
             maxLength={40}
@@ -187,7 +188,7 @@ export function Accounts({
             bump(rev + 1)
           }}
         >
-          <Field required label="Username" name="username" autoCapitalize="none" />
+          <Field required label="Username" name="username" {...plain} />
           <NewPassword />
           <Roles role="user" />
           <small>

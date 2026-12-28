@@ -173,9 +173,11 @@ input[type="color"] {
 textarea {
   min-height: 92px;
 }
+/* Sheets fit the area the on-screen keyboard leaves visible; keyboard.ts sets these values. */
 dialog {
+  inset-block: var(--above, 0px) var(--covered, 0px);
   margin: auto;
-  max-height: 86dvh;
+  max-height: calc(var(--visible, 100%) * 0.86);
   max-width: none;
   width: min(480px, calc(100% - 24px));
   color: var(--ink);
@@ -244,7 +246,7 @@ details[open]:not(.panel) {
 /* The header supplies the top space; padding here would offset where it sticks. */
 dialog:not(.picker) {
   padding-top: 0;
-  scroll-padding-top: 72px;
+  scroll-padding-block: 72px 16px;
 }
 .fact {
   align-items: baseline;
@@ -258,7 +260,7 @@ dialog:not(.picker) {
     width: 100%;
     border-radius: 18px 18px 0 0;
     padding: 18px 16px calc(24px + env(safe-area-inset-bottom));
-    max-height: 94dvh;
+    max-height: calc(var(--visible, 100%) - env(safe-area-inset-top) - 12px);
   }
   .modal-head {
     margin-inline: -16px;
@@ -361,8 +363,9 @@ div.error[role="alert"] {
   font-size: 0.9rem;
   font-weight: 550;
 }
-html {
-  scroll-padding-block: 16px calc(94px + env(safe-area-inset-bottom));
+html,
+.shell {
+  scroll-padding-block: 16px;
 }
 /* Card form and its preview: two columns, with full-width rows for the long fields. */
 .form-grid {
