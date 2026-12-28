@@ -1,4 +1,12 @@
-import { useEffect, useId, useRef, useState, type ReactNode, type ComponentProps } from "react"
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ReactNode,
+  type ComponentProps,
+  type KeyboardEvent,
+} from "react"
 import { LockKeyhole, X } from "lucide-react"
 export class Failure extends Error {
   constructor(
@@ -122,6 +130,22 @@ export function Form({
     </form>
   )
 }
+// Names, searches and codes: no autocorrect, capitals, spelling marks or autofill.
+export const plain = {
+  autoComplete: "off",
+  autoCorrect: "off",
+  autoCapitalize: "none",
+  spellCheck: false,
+} as const
+// A search that filters as you type, so its keyboard's Search key only needs to close the keyboard.
+export const searching = {
+  ...plain,
+  type: "search",
+  enterKeyHint: "search",
+  onKeyDown: (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Enter") e.currentTarget.blur()
+  },
+} as const
 // Marks a mandatory field. Screen readers already hear it from the required attribute.
 export const Required = () => (
   <span className="required" aria-hidden>
@@ -148,6 +172,7 @@ export function Field({
         {prefix && <span aria-hidden>{prefix}</span>}
         <input
           aria-labelledby={rest["aria-label"] ? undefined : id + "-label"}
+          enterKeyHint="done"
           {...rest}
           aria-invalid={error ? true : rest["aria-invalid"]}
           aria-describedby={

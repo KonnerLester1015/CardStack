@@ -2,6 +2,7 @@ import { Choice } from "./Choice"
 import { useState, type ReactNode } from "react"
 import {
   ChartPie,
+  CircleQuestionMark,
   ChartBar,
   Receipt,
   LayoutGrid,
@@ -25,7 +26,7 @@ import {
 import { acceptedAt, select, totals } from "../../../packages/shared/collection"
 import { money } from "../../../packages/shared/money"
 import { icons, Mark } from "./Directory"
-import { day, expiry } from "./ui"
+import { day, expiry, searching } from "./ui"
 import { Donut } from "./Donut"
 export const owner = (h: Household, id: string | null) =>
   h.people.find((p) => p.id === id)?.name ?? "Shared"
@@ -80,17 +81,23 @@ export function Dashboard({
         <div className="relative">
           <div className="row text-sm">Total available balance</div>
           <div className="amount">{money(balance, currency)}</div>
-          {unknown > 0 && (
-            <div className="text-sm">
-              Plus {unknown} {unknown === 1 ? "card" : "cards"} with an unknown balance
+          <div className="metrics">
+            <div className="row text-sm">
+              <span>
+                <WalletCards />
+                {count} active {count === 1 ? "card" : "cards"}
+              </span>
+              {unknown > 0 && (
+                <span>
+                  <CircleQuestionMark />
+                  {unknown} unknown {unknown === 1 ? "card" : "cards"}
+                </span>
+              )}
+              <span>
+                <Store />
+                {retailers} {retailers === 1 ? "retailer" : "retailers"}
+              </span>
             </div>
-          )}
-          <div className="row flex-wrap text-sm">
-            <WalletCards />
-            {count} active {count === 1 ? "card" : "cards"}
-            <span className="divider" />
-            <Store />
-            {retailers} {retailers === 1 ? "retailer" : "retailers"}
           </div>
         </div>
       </section>
@@ -218,7 +225,7 @@ export function Collection({
       <div className="search">
         <Search />
         <input
-          type="search"
+          {...searching}
           value={f.search}
           aria-label="Search cards"
           placeholder="Retailer or last four"

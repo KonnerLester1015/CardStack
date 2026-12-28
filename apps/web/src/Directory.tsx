@@ -28,7 +28,7 @@ import {
   type Retailer,
 } from "../../../packages/shared/schema"
 import { findRetailers } from "../../../packages/shared/collection"
-import { Field, Modal, Form, api, data, message } from "./ui"
+import { Field, Modal, Form, api, data, message, plain, searching } from "./ui"
 import { RetailerPicker } from "./RetailerPicker"
 export const icons = {
   shirt: Shirt,
@@ -140,9 +140,8 @@ export function Categories({ h, value, omit }: { h: Household; value?: string; o
 }
 // A host such as example.com or a full http(s) address; the server adds https:// when missing.
 const address = {
+  ...plain,
   inputMode: "url",
-  autoCapitalize: "off",
-  spellCheck: false,
   maxLength: 500,
   pattern: String.raw`(https?:\/\/)?([a-zA-Z0-9\-]+\.)+[a-zA-Z]{2,63}(:\d+)?([\/?#]\S*)?`,
 } as const
@@ -267,6 +266,8 @@ export function RetailForm({
           label="Retailer name"
           required
           name="name"
+          {...plain}
+          autoCapitalize="words"
           defaultValue={r?.name}
           maxLength={64}
           onChange={(e) => rename(e.target.value)}
@@ -333,6 +334,8 @@ export function RetailForm({
         <Field
           label="Also known as"
           name="aliases"
+          {...plain}
+          autoCapitalize="words"
           placeholder="Nicknames, separated by commas"
           defaultValue={r?.aliases?.join(", ")}
         />
@@ -363,7 +366,7 @@ export function Directory({ h, refresh, admin }: { admin: boolean } & Omit<Props
           <div className="search grow min-w-0">
             <Search />
             <input
-              type="search"
+              {...searching}
               aria-label="Find retailer"
               placeholder="Find retailer"
               value={search}
@@ -463,6 +466,7 @@ export function Directory({ h, refresh, admin }: { admin: boolean } & Omit<Props
             <Field
               required
               type="number"
+              inputMode="numeric"
               min={0}
               max={9999}
               label="Display order"
