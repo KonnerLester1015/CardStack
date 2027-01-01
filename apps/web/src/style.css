@@ -149,20 +149,117 @@ details[open] > .cardline,
   flex: 1;
   min-height: 44px;
 }
-svg.donut {
+/* Budget donut, from Bencho (MIT, bencho.dev/licence). Slices take their category's tone. */
+.bdg {
+  --mute: var(--muted);
+  margin: 12px 0;
+}
+.bdg-plot {
+  position: relative;
+  max-width: 320px;
+  margin: 0 auto;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.bdg-plot svg {
   display: block;
   width: 100%;
-  max-width: 520px;
   height: auto;
-  margin: 12px auto;
-  font-size: 11px;
-  font-weight: 600;
-  fill: var(--ink);
+  overflow: visible;
 }
-svg.donut .amounts {
-  font-size: 10px;
-  font-weight: 400;
-  fill: var(--muted);
+.bdg-top {
+  fill: var(--tone);
+  transition: fill 260ms ease;
+}
+/* with one picked, the rest go to a single grey, none of their own colour */
+.bdg-top[data-dim] {
+  fill: color-mix(in srgb, var(--ink) 10%, var(--paper));
+}
+:root[data-theme="dark"] .bdg-top[data-dim] {
+  fill: color-mix(in srgb, var(--ink) 22%, var(--paper));
+}
+.bdg-mid {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  translate: 0 -50%;
+  pointer-events: none;
+}
+.bdg-fig {
+  line-height: 36px;
+  font-weight: 500;
+  font-variant-numeric: proportional-nums;
+}
+.bdg-roll {
+  display: inline-flex;
+}
+.bdg-wheel {
+  position: relative;
+  display: inline-block;
+  height: 1.15em;
+  overflow: hidden;
+}
+.bdg-digit {
+  display: block;
+  line-height: 1.15em;
+}
+.bdg-keys {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 2px;
+  margin-top: 20px;
+}
+.bdg-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  transition:
+    color 150ms ease,
+    background 150ms ease,
+    scale 160ms ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .bdg-key:hover {
+    background: color-mix(in srgb, var(--ink) 5%, var(--paper));
+  }
+}
+.bdg-key:active {
+  scale: 0.96;
+}
+.bdg .bdg-key[aria-pressed="true"] {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 6%, var(--paper));
+}
+.bdg-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--tone);
+  transition: background 260ms ease;
+}
+.bdg-key-pct {
+  color: var(--mute);
+  font-variant-numeric: tabular-nums;
+}
+.bdg-key[data-dim] {
+  color: var(--mute);
+}
+.bdg-key[data-dim] .bdg-dot {
+  background: color-mix(in srgb, var(--ink) 20%, var(--paper));
 }
 @media (max-width: 460px) {
   .presets,
@@ -189,4 +286,36 @@ svg.donut .amounts {
 }
 .field-error.after {
   font-weight: 550;
+}
+
+/* Rolling amounts. Each wheel holds 0 to 9 twice, so every digit turns at least once. */
+.rolling {
+  display: flex;
+  flex-wrap: wrap;
+  line-height: 1.2em;
+}
+.wheel {
+  height: 1.2em;
+  /* not overflow, which would also shave digits pulled together by letter-spacing */
+  clip-path: inset(0 -0.1em);
+}
+.wheel > span {
+  display: block;
+  translate: 0 calc((10 + var(--digit)) * -5%);
+  transition: translate 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: roll 1.1s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--turn) * 40ms) backwards;
+}
+.wheel > span::before {
+  content: "0\a 1\a 2\a 3\a 4\a 5\a 6\a 7\a 8\a 9\a 0\a 1\a 2\a 3\a 4\a 5\a 6\a 7\a 8\a 9";
+  white-space: pre;
+}
+/* drawn, not written, so the page's text holds the amount once */
+.glyph::before {
+  content: attr(data-glyph);
+  white-space: pre;
+}
+@keyframes roll {
+  from {
+    translate: 0 0;
+  }
 }

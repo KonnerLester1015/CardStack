@@ -283,3 +283,24 @@ export function Brand({ home }: { home?: () => void }) {
     </Tag>
   )
 }
+// An amount whose digits roll into place when it appears, and again when it changes.
+export function Rolling({ value }: { value: string }) {
+  if (!/\d/.test(value)) return value
+  return (
+    <>
+      <span className="sr-only">{value}</span>
+      <span className="rolling" aria-hidden="true">
+        {value.split("").map((c, i) =>
+          /\d/.test(c) ? (
+            // Keyed from the right, so cents stay cents when the amount gets shorter.
+            <span key={value.length - i} className="wheel">
+              <span style={{ "--digit": c, "--turn": i } as React.CSSProperties} />
+            </span>
+          ) : (
+            <span key={value.length - i} className="glyph" data-glyph={c} />
+          ),
+        )}
+      </span>
+    </>
+  )
+}
