@@ -505,7 +505,7 @@ test("appearance contrast, mobile picker keyboard, shortcuts and permanent delet
   await page.getByLabel("Last four").fill("0013")
   await button("Save gift card").click()
   await button("Donut chart").click()
-  await expect(page.locator(".donut circle")).toHaveCount(1)
+  await expect(page.locator(".bdg-top")).toHaveCount(1)
   await page.locator(".retailer-strip button").click()
   await fits()
   await button("Record purchase for Target 0013").click()

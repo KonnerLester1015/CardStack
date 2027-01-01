@@ -7,7 +7,7 @@ import {
   type Household,
 } from "../../../packages/shared/schema"
 import { decimal, money, parseMoney } from "../../../packages/shared/money"
-import { api, data, day, expiry, Form, Field, Modal, plain, uuid } from "./ui"
+import { api, data, day, expiry, Form, Field, Modal, plain, uuid, Rolling } from "./ui"
 
 import { Feed } from "./Activity"
 import { owner } from "./Collection"
@@ -172,7 +172,9 @@ export function Detail({
           <Mark r={r} />
           <div className="grow min-w-0">
             <small>{c.lastFour ? "•••• " + c.lastFour : "Gift card"}</small>
-            <h1>{balance}</h1>
+            <h1>
+              <Rolling value={balance} />
+            </h1>
           </div>
           <button className="secondary" onClick={edit}>
             <Pencil />

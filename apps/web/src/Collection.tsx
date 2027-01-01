@@ -1,5 +1,5 @@
 import { Choice } from "./Choice"
-import { useState, type ReactNode } from "react"
+import { useEffect, useRef, useState, type ReactNode } from "react"
 import {
   ChartPie,
   CircleQuestionMark,
@@ -26,8 +26,8 @@ import {
 import { acceptedAt, select, totals } from "../../../packages/shared/collection"
 import { money } from "../../../packages/shared/money"
 import { icons, Mark } from "./Directory"
-import { day, expiry, searching } from "./ui"
-import { Donut } from "./Donut"
+import { day, expiry, Rolling, searching } from "./ui"
+import { BudgetDonut } from "./BudgetDonut"
 export const owner = (h: Household, id: string | null) =>
   h.people.find((p) => p.id === id)?.name ?? "Shared"
 export function Empty({ children, action }: { children: string; action?: ReactNode }) {
@@ -37,6 +37,32 @@ export function Empty({ children, action }: { children: string; action?: ReactNo
       <p>{children}</p>
       {action}
     </div>
+  )
+}
+// A category's share, which grows from the left once it is on screen, each after the one above.
+function Bar({ share, tone, turn }: { share: number; tone: number; turn: number }) {
+  const track = useRef<HTMLSpanElement>(null)
+  const [shown, show] = useState(false)
+  useEffect(() => {
+    const seen = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          show(true)
+          seen.disconnect()
+        }
+      },
+      { threshold: 1 },
+    )
+    seen.observe(track.current!)
+    return () => seen.disconnect()
+  }, [])
+  return (
+    <span className="bar" ref={track}>
+      <span
+        className={"tone" + tone}
+        style={{ width: shown ? share * 100 + "%" : 0, transitionDelay: 120 + turn * 90 + "ms" }}
+      />
+    </span>
   )
 }
 export function Dashboard({
@@ -80,7 +106,9 @@ export function Dashboard({
         </div>
         <div className="relative">
           <div className="row text-sm">Total available balance</div>
-          <div className="amount">{money(balance, currency)}</div>
+          <div className="amount">
+            <Rolling value={money(balance, currency)} />
+          </div>
           <div className="metrics">
             <div className="row text-sm">
               <span>
@@ -138,7 +166,7 @@ export function Dashboard({
           )}
         </div>
         {donut && balance > 0 && (
-          <Donut
+          <BudgetDonut
             currency={currency}
             slices={list.map((cat) => ({
               id: cat.id,
@@ -149,7 +177,7 @@ export function Dashboard({
           />
         )}
         {list.length ? (
-          list.map((cat) => {
+          list.map((cat, turn) => {
             const i = Object.keys(icons).indexOf(cat.icon)
             const Icon = icons[cat.icon]
             return (
@@ -159,16 +187,7 @@ export function Dashboard({
                 </span>
                 <span className="grow min-w-0 text-left">
                   {cat.name}
-                  {donut ? (
-                    <small> {Math.round((categories[cat.id] / balance) * 100)}%</small>
-                  ) : (
-                    <span className="bar">
-                      <span
-                        className={"tone" + i}
-                        style={{ width: (categories[cat.id] / balance) * 100 + "%" }}
-                      />
-                    </span>
-                  )}
+                  {!donut && <Bar share={categories[cat.id] / balance} tone={i} turn={turn} />}
                 </span>
                 <strong>{money(categories[cat.id], currency)}</strong>
                 <ChevronRight />
